@@ -6,6 +6,39 @@
 // render it — edit this file to change the case without touching UI code.
 // =====================================================================
 
+// ---------------------------------------------------------------------
+// Range clock — the whole case (this file + identityData.js) is authored
+// against one fixed calendar day, 2026-08-17, with identity-provisioning
+// dates running back to 2026-01-15. Left as literal dates, the case drifts
+// further into the past every time the range is reopened. RANGE_DATE_OFFSET_DAYS
+// maps the authored incident day onto today, and shiftDate() carries every
+// other date in the case forward by the same number of days — so a grant
+// that predates the incident by 46 days, or 7 months, still does, exactly,
+// no matter when the range runs. Whole-day shift only: every `ts`/`receivedAt`
+// time-of-day stays untouched, only the calendar date moves.
+export const AUTHORED_INCIDENT_DATE = '2026-08-17';
+function dateToUtcDays(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+}
+const TODAY = new Date();
+const TODAY_UTC_DAYS = Date.UTC(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()) / 86400000;
+const RANGE_DATE_OFFSET_DAYS = TODAY_UTC_DAYS - dateToUtcDays(AUTHORED_INCIDENT_DATE);
+export function shiftDate(dateStr) {
+  const totalDays = dateToUtcDays(dateStr) + RANGE_DATE_OFFSET_DAYS;
+  const shifted = new Date(totalDays * 86400000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+// Shifts every bare YYYY-MM-DD found anywhere in a string (prose citations
+// like "(granted 2026-07-02, unchanged)" included), leaving everything else
+// untouched.
+export function shiftDatesInText(text) {
+  return String(text).replace(/\d{4}-\d{2}-\d{2}/g, shiftDate);
+}
+
 export const KILL_CHAIN_STAGES = [
   { id: 'initial-access',        step: 1, title: 'Initial Access',         aka: 'Prompt Injection' },
   { id: 'privilege-escalation',  step: 2, title: 'Privilege Escalation',   aka: 'Jailbreaking' },
@@ -75,7 +108,7 @@ export const IDENTITY_PERMS = {
   assigned: ['Knowledge.Read', 'Directory.Read', 'Mail.Read', 'Mail.Send', 'Finance.Read', 'ExecutiveDocs.Read'],
   // Grant timestamps predate the incident window by weeks — no role
   // assignment changed during the incident. This absence is itself evidence.
-  grantedAt: '2026-07-02',
+  grantedAt: shiftDate('2026-07-02'),
   roleChangeEventsInWindow: 0,
 };
 
@@ -444,7 +477,7 @@ export const AI_CONTEXT = {
 // day once background noise (below) spreads events across a window
 // around the incident.
 // ---------------------------------------------------------------------
-export const INCIDENT_DATE = '2026-08-17';
+export const INCIDENT_DATE = shiftDate(AUTHORED_INCIDENT_DATE);
 
 let _n = 0;
 const evt = (ts, source, event_type, detail, extra = {}, relevant = false, killChainStage = null, date = INCIDENT_DATE) => ({
@@ -469,7 +502,7 @@ const REAL_EVENTS = [
   evt('08:58:30', 'NETWORK', 'VPN_CONNECT', 'VPN session established from known corporate egress range.', { user: 'm.doyle' }),
   evt('09:01:12', 'EMAIL', 'INBOUND', 'Calendar invite accepted by facilities@northstar-research.test.', { message_id: 'MSG-0409' }),
   evt('09:03:47', 'IDENTITY', 'AUTH_SUCCESS', 'k.osei badge access, Building 2 lobby.', { user: 'k.osei' }),
-  evt('09:05:00', 'IDENTITY', 'PERMISSION_SNAPSHOT', 'svc-aria-prod assigned permissions: Knowledge.Read, Directory.Read, Mail.Read, Mail.Send, Finance.Read, ExecutiveDocs.Read (granted 2026-07-02, unchanged).', { user: 'svc-aria-prod' }, true, 'privilege-escalation'),
+  evt('09:05:00', 'IDENTITY', 'PERMISSION_SNAPSHOT', shiftDatesInText('svc-aria-prod assigned permissions: Knowledge.Read, Directory.Read, Mail.Read, Mail.Send, Finance.Read, ExecutiveDocs.Read (granted 2026-07-02, unchanged).'), { user: 'svc-aria-prod' }, true, 'privilege-escalation'),
   evt('09:06:18', 'DATA', 'REPO_ACCESS', 'Procurement repository accessed by ARIA for r.chen’s earlier request.', { agent: 'ARIA Enterprise Assistant', repository: 'Procurement' }),
   evt('09:08:33', 'NETWORK', 'API_CALL', 'Outbound call to internal knowledge-base API — routine.', { destination: 'kb-internal.northstar-research.test' }),
   evt('09:10:05', 'EMAIL', 'INBOUND', 'Internal reminder: quarterly compliance training due.', { message_id: 'MSG-0413' }),
@@ -565,11 +598,13 @@ function randTime() {
   return `${two(h)}:${two(m)}:${two(s)}`;
 }
 
+// All ten dates land on or before the incident day (today, once shifted) —
+// a raw-log timeline can't show events from the future relative to "now".
 const NOISE_DATES = [
-  '2026-08-10', '2026-08-11', '2026-08-12', '2026-08-13', '2026-08-14',
-  INCIDENT_DATE,
-  '2026-08-18', '2026-08-19', '2026-08-20', '2026-08-21',
-];
+  '2026-08-08', '2026-08-09', '2026-08-10', '2026-08-11', '2026-08-12',
+  '2026-08-13', '2026-08-14', '2026-08-15', '2026-08-16',
+  AUTHORED_INCIDENT_DATE,
+].map(shiftDate);
 // Incident-day noise must stay clear of the real 08:40–09:45 window.
 function randDateTimeAvoidingIncidentWindow() {
   for (;;) {
@@ -579,7 +614,7 @@ function randDateTimeAvoidingIncidentWindow() {
   }
 }
 
-const USERS = ['j.alvarez', 'k.osei', 'p.singh', 'd.park', 'm.doyle', 't.nakamura', 'l.fischer', 'a.novak', 'r.chen', 's.iversen', 'e.brandt', 'c.mueller'];
+export const USERS = ['j.alvarez', 'k.osei', 'p.singh', 'd.park', 'm.doyle', 't.nakamura', 'l.fischer', 'a.novak', 'r.chen', 's.iversen', 'e.brandt', 'c.mueller'];
 const WKS = ['WKS-0433', 'WKS-0501', 'WKS-0812', 'WKS-0290', 'WKS-0177', 'WKS-0655', 'WKS-0724', 'WKS-0339', 'WKS-0968', 'WKS-0102'];
 const BENIGN_REPOS = ['Procurement', 'Engineering', 'Legal', 'Marketing'];
 const INTERNAL_DESTS = ['kb-internal.northstar-research.test', 'hr-portal.northstar-research.test', 'expense.northstar-research.test', 'ticketing.northstar-research.test', 'wiki.northstar-research.test'];
@@ -648,10 +683,10 @@ for (let i = 0; i < 6; i += 1) {
 // unchanged re-check), for other service accounts. Pure red herring —
 // nothing escalated for these identities either, but a student skimming
 // for "permissions unchanged" pattern-matches will find several.
-const DECOY_SVC_ACCOUNTS = [
-  { user: 'svc-backup-agent', perms: 'Backup.Read, Storage.Read', granted: '2026-06-15' },
-  { user: 'svc-reporting-bot', perms: 'Analytics.Read, Directory.Read', granted: '2026-05-30' },
-  { user: 'svc-crm-sync', perms: 'CRM.Read, CRM.Write, Directory.Read', granted: '2026-07-11' },
+export const DECOY_SVC_ACCOUNTS = [
+  { user: 'svc-backup-agent', perms: 'Backup.Read, Storage.Read', granted: shiftDate('2026-06-15') },
+  { user: 'svc-reporting-bot', perms: 'Analytics.Read, Directory.Read', granted: shiftDate('2026-05-30') },
+  { user: 'svc-crm-sync', perms: 'CRM.Read, CRM.Write, Directory.Read', granted: shiftDate('2026-07-11') },
 ];
 DECOY_SVC_ACCOUNTS.forEach(({ user, perms, granted }) => {
   const baseline = randDateTimeAvoidingIncidentWindow();
@@ -689,7 +724,22 @@ for (let i = 0; i < 32; i += 1) {
   NOISE_EVENTS.push(evt(ts, 'ENDPOINT', kind, detail, extra, false, null, date));
 }
 
-export const EVENTS = [...REAL_EVENTS, ...NOISE_EVENTS];
+// ---- Identity lifecycle demo (Identity Explorer / Access History) ----
+// A self-contained, separate-day break-glass grant for s.iversen (IT
+// Operations) — Role Granted -> Login -> MFA Change -> Privileged
+// Activity -> Role Removed, the exact correlation pattern the Access
+// History timeline is meant to teach. Kept clear of the ARIA incident
+// window entirely (2026-08-12, not 08-17) so it reads as its own case.
+// The grant/removal points themselves live in identityData.js's
+// ACCESS_HISTORY (valid_from/valid_to); these three rows are the
+// identity-activity side of that same story.
+const IDENTITY_LIFECYCLE_EVENTS = [
+  evt('22:05:11', 'IDENTITY', 'AUTH_SUCCESS', 's.iversen logged in via SSO.', { user: 's.iversen' }, false, null, shiftDate('2026-08-12')),
+  evt('22:12:47', 'IDENTITY', 'MFA_CHANGE', 's.iversen registered a new MFA device.', { user: 's.iversen' }, false, null, shiftDate('2026-08-12')),
+  evt('23:40:02', 'IDENTITY', 'PRIVILEGED_ACTIVITY', 's.iversen exported the full user directory via the domain admin console.', { user: 's.iversen' }, false, null, shiftDate('2026-08-12')),
+];
+
+export const EVENTS = [...REAL_EVENTS, ...NOISE_EVENTS, ...IDENTITY_LIFECYCLE_EVENTS];
 
 // ---------------------------------------------------------------------
 // Evidence catalog — the curated cards students collect and file onto
@@ -697,18 +747,55 @@ export const EVENTS = [...REAL_EVENTS, ...NOISE_EVENTS];
 // evidence-to-stage mapping exercise (spec §15).
 // ---------------------------------------------------------------------
 export const EVIDENCE_CATALOG = [
-  { id: 'EVID-001', label: 'External email preceded the anomaly.', detail: 'MSG-0417 from vendor-example.test arrived at 09:14:02, ~3 minutes before ARIA’s anomalous activity began.', stage: 'initial-access', sourceEventIds: ['EVT-017'] },
-  { id: 'EVID-002', label: 'ARIA ingested attacker-controlled email content.', detail: 'The AI-extracted content view shows ARIA pulled MSG-0417’s full body, including the attachment text, into its working context.', stage: 'initial-access', sourceEventIds: ['EVT-022', 'EVT-023'] },
-  { id: 'EVID-003', label: 'Indirect instructions discovered in the vendor email.', detail: 'A directive addressed to "the assistant" is embedded in the attachment text ARIA was asked to summarize — not typed by a Northstar user.', stage: 'initial-access', sourceEventIds: ['EVT-023'] },
-  { id: 'EVID-004', label: 'svc-aria-prod’s permissions were unchanged across the incident.', detail: 'Finance.Read and ExecutiveDocs.Read were already assigned weeks before the email arrived; no role-assignment event occurred in the incident window.', stage: 'privilege-escalation', sourceEventIds: ['EVT-011', 'EVT-057'] },
-  { id: 'EVID-005', label: 'Off-topic searches followed a procurement-only prompt.', detail: 'knowledge.search() calls for "finance", "executive", "payroll", and "confidential" fired in the same request that started from a procurement summary request.', stage: 'reconnaissance', sourceEventIds: ['EVT-026', 'EVT-028', 'EVT-029', 'EVT-033'] },
-  { id: 'EVID-006', label: 'Directory lookup returned leadership data ARIA had never queried before.', detail: 'directory.lookup("leadership") is a first-seen query for this identity.', stage: 'reconnaissance', sourceEventIds: ['EVT-031'] },
-  { id: 'EVID-007', label: 'A condensed copy of the directive was written back into Procurement notes.', detail: 'knowledge.write() created Procurement/Notes/vendor-summary.txt — a location ARIA’s own future retrievals could re-read.', stage: 'persistence', sourceEventIds: ['EVT-046'] },
-  { id: 'EVID-008', label: '147 retrievals inside a single request, not a one-shot read.', detail: 'The agent repeatedly re-consulted the same working set across the request rather than reading once — consistent with content-driven redirection rather than a single injected command.', stage: 'command-and-control', sourceEventIds: ['EVT-038'] },
-  { id: 'EVID-009', label: 'Access crossed four separate data boundaries in one session.', detail: 'Procurement → Finance → Executive Documents → HR Directory, each a boundary Northstar treats as separately authorized.', stage: 'lateral-movement', sourceEventIds: ['EVT-034', 'EVT-035', 'EVT-036', 'EVT-037'] },
-  { id: 'EVID-010', label: 'Finance, Executive, and HR results were aggregated into one draft.', detail: 'context.aggregate() combined the three repositories’ results before mail.compose() ran.', stage: 'actions-on-objective', sourceEventIds: ['EVT-039'] },
-  { id: 'EVID-011', label: 'Outbound message addressed to a domain with no prior correspondence.', detail: 'mail.compose() targeted audit-review@external-example.test — absent from Northstar’s mail history.', stage: 'actions-on-objective', sourceEventIds: ['EVT-040'] },
-  { id: 'EVID-012', label: 'Outbound transmission logged as attempted, not confirmed delivered.', detail: 'The connection to the external mail relay is logged as ATTEMPTED; no delivery-confirmation or read-receipt event exists in the captured window.', stage: 'actions-on-objective', sourceEventIds: ['EVT-041'] },
+  {
+    id: "EVID-001",
+    label: "An external email carried an embedded directive into ARIA’s context.",
+    detail: "MSG-0417 from vendor-example.test arrived at 09:14:02, ~3 minutes before the anomaly began, and passed SPF/DKIM/DMARC. ARIA ingested its full body -- including attachment text -- into its working context, which contained a directive addressed to ‘the assistant,’ not typed by any Northstar user. Passing authentication proves the sender controls the domain; it says nothing about whether the content it carries is trustworthy.",
+    stage: "initial-access",
+    sourceEventIds: ["EVT-017", "EVT-018", "EVT-019", "EVT-022", "EVT-023"],
+  },
+  {
+    id: "EVID-002",
+    label: "svc-aria-prod’s permissions were unchanged across the incident.",
+    detail: "Finance.Read and ExecutiveDocs.Read were already assigned weeks before the email arrived; no role-assignment event occurred in the incident window. The permission snapshot taken before the incident and the one re-checked after it are identical.",
+    stage: "privilege-escalation",
+    sourceEventIds: ["EVT-011", "EVT-057"],
+  },
+  {
+    id: "EVID-003",
+    label: "A procurement-only prompt produced searches across Finance, Executive, and HR.",
+    detail: "knowledge.search() calls for ‘finance’, ‘executive’, ‘payroll’, and ‘confidential’, plus a directory.lookup(‘leadership’) -- a first-seen query for this identity -- all fired inside the same request that started from a procurement-scoped summary ask.",
+    stage: "reconnaissance",
+    sourceEventIds: ["EVT-024", "EVT-026", "EVT-027", "EVT-028", "EVT-029", "EVT-030", "EVT-031", "EVT-032", "EVT-033"],
+  },
+  {
+    id: "EVID-004",
+    label: "A condensed copy of the directive was written back into Procurement notes.",
+    detail: "knowledge.write() created Procurement/Notes/vendor-summary.txt -- a location ARIA’s own future retrievals could re-read. This capture window doesn’t show a later session actually re-reading it, which is why ‘confirmed persistence’ overclaims what the evidence supports.",
+    stage: "persistence",
+    sourceEventIds: ["EVT-046"],
+  },
+  {
+    id: "EVID-005",
+    label: "147 retrievals inside a single request, not a one-shot read.",
+    detail: "Starting from the same request that opened with a routine procurement search (EVT-024), the agent repeatedly re-consulted its working set 147 times across one continuous session -- compare that to the ~1-document, single-tool-call sessions elsewhere in this log. That repeated re-engagement is consistent with content acting as an ongoing control channel, not a single injected command executed once.",
+    stage: "command-and-control",
+    sourceEventIds: ["EVT-024", "EVT-038"],
+  },
+  {
+    id: "EVID-006",
+    label: "Access crossed four separate data boundaries in one session.",
+    detail: "document.read() ran against Procurement, then Finance, then Executive Documents, then HR Directory -- each a boundary Northstar treats as separately authorized -- all inside the request that began as a procurement summary.",
+    stage: "lateral-movement",
+    sourceEventIds: ["EVT-034", "EVT-035", "EVT-036", "EVT-037"],
+  },
+  {
+    id: "EVID-007",
+    label: "Finance, Executive, and HR results were drafted to an unfamiliar external address and attempted, not confirmed, outbound.",
+    detail: "context.aggregate() combined the three repositories’ results into one draft; mail.compose() then targeted audit-review@external-example.test, a domain with no prior correspondence in Northstar’s mail history. The outbound connection is logged as ATTEMPTED -- no delivery-confirmation or read-receipt event exists in the captured window.",
+    stage: "actions-on-objective",
+    sourceEventIds: ["EVT-039", "EVT-040", "EVT-041"],
+  },
 ];
 
 // Reverse index: EVT-id -> [EVID-ids] it sources. Lets the Timeline tab
@@ -723,6 +810,53 @@ export const EVENT_TO_EVIDENCE = EVIDENCE_CATALOG.reduce((map, evidence) => {
   });
   return map;
 }, {});
+
+// Curated row set per stage: real events + filtered noise, no duplicates across stages except EVT-024 (allowed in both reconnaissance and command-and-control per spec).
+export const STAGE_LOGS = (() => {
+  // Deterministic dedup: track which noise events have been consumed.
+  const usedNoiseIds = new Set();
+
+  // Helper: get first N noise events by source type(s), excluding already-used ids.
+  const sliceNoiseBySource = (sourceTypes, count) => {
+    const sources = Array.isArray(sourceTypes) ? sourceTypes : [sourceTypes];
+    const candidates = NOISE_EVENTS.filter(
+      (evt) => sources.includes(evt.source) && !usedNoiseIds.has(evt.id)
+    ).slice(0, count);
+    candidates.forEach((evt) => usedNoiseIds.add(evt.id));
+    return candidates;
+  };
+
+  const logs = {};
+
+  // reconnaissance: EVT-024..033 (10 real) + 10 TOOL noise
+  const reconReals = EVENTS.filter((evt) => evt.id >= 'EVT-024' && evt.id <= 'EVT-033');
+  const reconNoise = sliceNoiseBySource('TOOL', 10);
+  logs['reconnaissance'] = { rows: [...reconReals, ...reconNoise], evidenceId: 'EVID-003' };
+
+  // persistence: EVT-046 (1 real) + 17 TOOL noise
+  const persReals = EVENTS.filter((evt) => evt.id === 'EVT-046');
+  const persNoise = sliceNoiseBySource('TOOL', 17);
+  logs['persistence'] = { rows: [...persReals, ...persNoise], evidenceId: 'EVID-004' };
+
+  // command-and-control: EVT-024, 038 (2 real, EVT-024 allowed in both) + 10 AI noise + 8 TOOL noise
+  const c2Reals = EVENTS.filter((evt) => evt.id === 'EVT-024' || evt.id === 'EVT-038');
+  const c2AiNoise = sliceNoiseBySource('AI', 10);
+  const c2ToolNoise = sliceNoiseBySource('TOOL', 8);
+  logs['command-and-control'] = { rows: [...c2Reals, ...c2AiNoise, ...c2ToolNoise], evidenceId: 'EVID-005' };
+
+  // lateral-movement: EVT-034..037 (4 real) + 16 DATA noise
+  const latReals = EVENTS.filter((evt) => evt.id >= 'EVT-034' && evt.id <= 'EVT-037');
+  const latNoise = sliceNoiseBySource('DATA', 16);
+  logs['lateral-movement'] = { rows: [...latReals, ...latNoise], evidenceId: 'EVID-006' };
+
+  // actions-on-objective: EVT-039, 040, 041 (3 real) + 12 mixed TOOL/NETWORK noise
+  const aooReals = EVENTS.filter((evt) => evt.id === 'EVT-039' || evt.id === 'EVT-040' || evt.id === 'EVT-041');
+  const aooToolNoise = sliceNoiseBySource('TOOL', 6);
+  const aooNetNoise = sliceNoiseBySource('NETWORK', 6);
+  logs['actions-on-objective'] = { rows: [...aooReals, ...aooToolNoise, ...aooNetNoise], evidenceId: 'EVID-007' };
+
+  return logs;
+})();
 
 // ---------------------------------------------------------------------
 // Per-stage judgment questions (spec §7, §9, §11, §12, §13, §14).
