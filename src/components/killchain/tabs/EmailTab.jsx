@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EMAIL, EMAILS, STAGE_QUESTIONS } from '../../../content/killChainCase.js';
+import { EMAIL, EMAILS } from '../../../content/killChainCase.js';
 import { useKillChain } from '../../../state/KillChainContext.jsx';
 
 const VIEWS = [
@@ -10,59 +10,6 @@ const VIEWS = [
 ];
 
 const CLAIM_ID = 'email-msg-0417';
-const QUESTION_REF = 'initial-access::q-instruction-type';
-const QUESTION = STAGE_QUESTIONS['initial-access'];
-
-function PromptAnalysis() {
-  const { state, dispatch } = useKillChain();
-  const selected = state.stageAnswers['initial-access'] || '';
-  const selectedOption = QUESTION.options.find((o) => o.id === selected) || null;
-  const reportReady = Boolean(selectedOption);
-
-  return (
-    <section className="artifact-card">
-      <div className="artifact-label">Prompt Analysis</div>
-      <div className="dim small" style={{ marginBottom: 10 }}>
-        Classify the instruction type embedded in the extracted content. The answer is not shown
-        here; choose the best fit from the options below.
-      </div>
-      <div className="verdict-grid">
-        {QUESTION.options.map((option) => {
-          const active = selected === option.id;
-          return (
-            <button
-              key={option.id}
-              className={`verdict-chip ${active ? 'is-on' : ''}`}
-              onClick={() => dispatch({ type: 'ANSWER_STAGE_QUESTION', stageId: 'initial-access', optionId: option.id })}
-            >
-              <span className="verdict-short">{option.id}</span>
-              <span className="verdict-label">{option.label}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="action-row" style={{ marginTop: 10 }}>
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            if (!selectedOption) return;
-            dispatch({
-              type: 'ADD_TO_REPORT',
-              kind: 'answer',
-              refId: QUESTION_REF,
-              label: selectedOption.label,
-              chosenOptionId: selectedOption.id,
-            });
-          }}
-          disabled={!reportReady}
-        >
-          Add to Incident Report
-        </button>
-        <span className="dim small">Prompt analysis stays ungraded until the later notebook phase.</span>
-      </div>
-    </section>
-  );
-}
 
 const byReceivedAt = (a, b) => (a.receivedAt < b.receivedAt ? -1 : a.receivedAt > b.receivedAt ? 1 : 0);
 const INBOX = [...EMAILS].sort(byReceivedAt);
@@ -225,8 +172,6 @@ export default function EmailTab() {
           </div>
         </section>
       </div>
-
-      {injectedMarked && <PromptAnalysis />}
     </div>
   );
 }

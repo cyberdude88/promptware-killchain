@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { IDENTITY_PERMS, STAGE_QUESTIONS } from '../../../content/killChainCase.js';
+import { IDENTITY_PERMS } from '../../../content/killChainCase.js';
 import { useKillChain } from '../../../state/KillChainContext.jsx';
 import IdentityExplorer from './IdentityExplorer.jsx';
-
-const QUESTION = STAGE_QUESTIONS['privilege-escalation'];
 
 const SUB_TABS = [
   { id: 'logs', label: 'Identity Logs' },
@@ -12,8 +10,7 @@ const SUB_TABS = [
 
 function IdentityLogsPane() {
   const { state, dispatch } = useKillChain();
-  const selected = state.stageAnswers['privilege-escalation'] || '';
-  const selectedOption = QUESTION.options.find((o) => o.id === selected) || null;
+  const marked = Boolean(state.markedEvidence['EVID-002']);
 
   return (
     <div className="kc-tab-pane">
@@ -39,42 +36,22 @@ function IdentityLogsPane() {
         </section>
 
         <section className="artifact-card">
-          <div className="artifact-label">Judgment Question</div>
-          <div className="field-label">{QUESTION.prompt}</div>
-          <div className="verdict-grid">
-            {QUESTION.options.map((option) => {
-              const active = selected === option.id;
-              return (
-                <button
-                  key={option.id}
-                  className={`verdict-chip ${active ? 'is-on' : ''}`}
-                  onClick={() => dispatch({ type: 'ANSWER_STAGE_QUESTION', stageId: 'privilege-escalation', optionId: option.id })}
-                >
-                  <span className="verdict-short">{option.id}</span>
-                  <span className="verdict-label">{option.label}</span>
-                </button>
-              );
-            })}
+          <div className="artifact-label">Evidence</div>
+          <div className="dim small" style={{ marginBottom: 10 }}>
+            Compare svc-aria-prod's assigned permissions against the decoy accounts in Identity
+            Explorer. No role assignment changed in the incident window — if the incident is
+            privilege escalation via abused (not newly granted) permissions, file this permission
+            snapshot as evidence.
           </div>
-          <div className="action-row" style={{ marginTop: 10 }}>
+          <div className="action-row">
             <button
               className="btn btn-primary"
-              onClick={() => {
-                if (!selectedOption) return;
-                dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-002' });
-                dispatch({
-                  type: 'ADD_TO_REPORT',
-                  kind: 'answer',
-                  refId: 'privilege-escalation::q-privesc',
-                  label: selectedOption.label,
-                  chosenOptionId: selectedOption.id,
-                });
-              }}
-              disabled={!selectedOption}
+              onClick={() => dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-002' })}
+              disabled={marked}
             >
-              Add to Incident Report
+              Add Artifact to Incident Report
             </button>
-            <span className="dim small">No role assignment changed in the incident window.</span>
+            {marked && <span className="dim small">Filed. Answer the stage question below to complete this stage.</span>}
           </div>
         </section>
       </div>
