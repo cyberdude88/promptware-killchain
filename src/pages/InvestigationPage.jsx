@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ALERT, KILL_CHAIN_STAGES, STAGE_QUESTIONS } from '../content/killChainCase.js';
+import { ALERT, KILL_CHAIN_STAGES, STAGE_QUESTIONS, EVIDENCE_CATALOG, OWASP_EVIDENCE_MAPPING } from '../content/killChainCase.js';
 import { useSoc } from '../state/SocContext.jsx';
 import { useKillChain, useKillChainMetrics, deriveStageStatus, getStageEvidence } from '../state/KillChainContext.jsx';
 import KillChainRail from '../components/killchain/KillChainRail.jsx';
@@ -323,6 +323,43 @@ function Workspace() {
           </div>
         </div>
       )}
+
+      {state.owaspPopupEvidenceId && (() => {
+        const foundEvidence = EVIDENCE_CATALOG.find((item) => item.id === state.owaspPopupEvidenceId);
+        const owasp = OWASP_EVIDENCE_MAPPING[state.owaspPopupEvidenceId];
+        if (!foundEvidence || !owasp) return null;
+        const closeOwaspPopup = () => dispatch({ type: 'CLOSE_OWASP_POPUP' });
+        return (
+          <div className="onboarding-backdrop" role="dialog" aria-modal="true" onClick={closeOwaspPopup}>
+            <div className="question-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="completion-head">
+                <div className="panel-title" style={{ marginBottom: 0 }}>IOC Found</div>
+                <button className="btn-link" onClick={closeOwaspPopup}>close &#10005;</button>
+              </div>
+              <div className="question-modal-body">
+                <div className="artifact-card">
+                  <div className="artifact-label">Congratulations — you found this IOC</div>
+                  <div className="field-label">{foundEvidence.label}</div>
+                </div>
+                <div className="artifact-card">
+                  <div className="artifact-label">{owasp.asiCode} &mdash; {owasp.asiName}</div>
+                  <p className="dim small">{owasp.description}</p>
+                </div>
+                <div className="artifact-card">
+                  <div className="artifact-label">Why this IOC is significant</div>
+                  <p className="dim small">{owasp.significance}</p>
+                </div>
+                <div className="dim small" style={{ marginTop: 4 }}>
+                  <em>Source: OWASP GenAI Security Project, "OWASP Top 10 for Agentic Applications" (genai.owasp.org, 2026).</em>
+                </div>
+                <div className="action-row" style={{ marginTop: 10 }}>
+                  <button className="btn btn-primary" onClick={closeOwaspPopup}>Continue</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Always show report drawer */}
       <ReportDrawer />

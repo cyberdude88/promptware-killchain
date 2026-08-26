@@ -12,6 +12,10 @@ function detailFields(event) {
   if (event.destination) fields.push(['Destination', event.destination]);
   if (event.trust_level) fields.push(['Trust level', event.trust_level]);
   if (event.message_id) fields.push(['Message ID', event.message_id]);
+  if (event.file) fields.push(['File', event.file]);
+  if (event.hashBefore) fields.push(['Hash (before)', event.hashBefore]);
+  if (event.hashAfter) fields.push(['Hash (after)', event.hashAfter]);
+  if (typeof event.alertTriggered === 'boolean') fields.push(['Alert triggered', event.alertTriggered ? 'Yes' : 'No']);
   return fields;
 }
 
@@ -144,6 +148,12 @@ export default function StageEventLogPanel({ stageId }) {
                     <span className="mono">{value}</span>
                   </div>
                 ))}
+                {selectedEvent.fileContent && (
+                  <>
+                    <div className="subhead">File Content</div>
+                    <pre className="email-pre">{selectedEvent.fileContent}</pre>
+                  </>
+                )}
                 <div className="action-row" style={{ marginTop: 10 }}>
                   <button
                     className="btn btn-primary"

@@ -20,6 +20,7 @@ const initial = {
   reportDrawerOpen: false,
   onboardingSeen: false,
   questionPopoverOpen: false,
+  owaspPopupEvidenceId: null,
 
   // Investigation actions.
   markedEvidence: {},      // { evidenceId: true }
@@ -64,6 +65,7 @@ function normalizeState(saved) {
     report: saved.report && Array.isArray(saved.report.entries) ? saved.report : { entries: [] },
     onboardingSeen: Boolean(saved.onboardingSeen),
     questionPopoverOpen: false,
+    owaspPopupEvidenceId: null,
   };
 }
 
@@ -162,8 +164,12 @@ function reducer(state, action) {
     case 'CLOSE_QUESTION_POPOVER':
       return { ...state, questionPopoverOpen: false };
 
+    case 'CLOSE_OWASP_POPUP':
+      return { ...state, owaspPopupEvidenceId: null };
+
     case 'MARK_EVIDENCE': {
       const evidence = EVIDENCE_CATALOG.find((item) => item.id === action.evidenceId);
+      const isNewMark = !state.markedEvidence[action.evidenceId];
       const markedEvidence = { ...state.markedEvidence, [action.evidenceId]: true };
       if (!evidence) return { ...state, markedEvidence };
 
@@ -201,7 +207,13 @@ function reducer(state, action) {
         ? { ...state.boardAssignments, [action.evidenceId]: evidence.stage }
         : state.boardAssignments;
 
-      return { ...state, markedEvidence, boardAssignments, report: { ...state.report, entries } };
+      return {
+        ...state,
+        markedEvidence,
+        boardAssignments,
+        report: { ...state.report, entries },
+        owaspPopupEvidenceId: isNewMark ? action.evidenceId : state.owaspPopupEvidenceId,
+      };
     }
 
     case 'SET_CLAIM':
@@ -245,6 +257,7 @@ function reducer(state, action) {
       // tab and click "mark as evidence" for the same fact.
       let markedEvidence = state.markedEvidence;
       let boardAssignments = state.boardAssignments;
+      let newlyMarkedEvidenceId = null;
       if (action.kind === 'evidence') {
         const matchingCards = EVIDENCE_CATALOG.filter(
           (card) => card.sourceEventIds.includes(action.refId) && !state.markedEvidence[card.id],
@@ -256,10 +269,17 @@ function reducer(state, action) {
             markedEvidence[card.id] = true;
             if (card.stage) boardAssignments[card.id] = card.stage;
           });
+          newlyMarkedEvidenceId = matchingCards[0].id;
         }
       }
 
-      return { ...state, report: { ...state.report, entries }, markedEvidence, boardAssignments };
+      return {
+        ...state,
+        report: { ...state.report, entries },
+        markedEvidence,
+        boardAssignments,
+        owaspPopupEvidenceId: newlyMarkedEvidenceId || state.owaspPopupEvidenceId,
+      };
     }
     case 'REMOVE_FROM_REPORT':
       return { ...state, report: { ...state.report, entries: state.report.entries.filter((e) => e.id !== action.id) } };
