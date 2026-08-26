@@ -177,89 +177,98 @@ function StageWorkspace() {
       {/* Stage log (generic or bespoke) */}
       {renderStageLog()}
 
-      {/* Docked notebook */}
-      <div className="kc-notebook-section">
-        <div className="artifact-card">
-          <div className="artifact-label">Filed Evidence</div>
-          {assignedEvidence.length === 0 ? (
-            <div className="empty">No evidence has been filed to this stage yet.</div>
-          ) : (
-            <ul className="artifact-list">
-              {assignedEvidence.map((item) => (
-                <li key={item.id}>
-                  <span className="mono">{item.id}</span> {item.label}
-                </li>
-              ))}
-            </ul>
-          )}
+      {state.questionPopoverOpen && (
+        <div className="onboarding-backdrop" role="dialog" aria-modal="true" onClick={() => dispatch({ type: 'CLOSE_QUESTION_POPOVER' })}>
+          <div className="question-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="completion-head">
+              <div className="panel-title" style={{ marginBottom: 0 }}>Stage {stage.step} &middot; {stage.title}</div>
+              <button className="btn-link" onClick={() => dispatch({ type: 'CLOSE_QUESTION_POPOVER' })}>close &#10005;</button>
+            </div>
+            <div className="question-modal-body">
+              <div className="artifact-card">
+                <div className="artifact-label">Filed Evidence</div>
+                {assignedEvidence.length === 0 ? (
+                  <div className="empty">No evidence has been filed to this stage yet.</div>
+                ) : (
+                  <ul className="artifact-list">
+                    {assignedEvidence.map((item) => (
+                      <li key={item.id}>
+                        <span className="mono">{item.id}</span> {item.label}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {question ? (
+                <NotebookQuestion
+                  question={question}
+                  selectedOption={selectedAnswer}
+                  onPick={(optionId) => dispatch({ type: 'ANSWER_STAGE_QUESTION', stageId: stage.id, optionId })}
+                />
+              ) : (
+                <section className="artifact-card">
+                  <div className="artifact-label">Stage Question</div>
+                  <div className="empty">No judgment question is attached to this stage.</div>
+                </section>
+              )}
+
+              <section className="artifact-card">
+                <div className="artifact-label">Analyst Finding</div>
+                <div className="subhead">Confidence</div>
+                <div className="filter-row">
+                  {CONFIDENCE_LEVELS.map((level) => (
+                    <button
+                      key={level}
+                      className={`pill ${confidence === level ? 'is-on' : ''}`}
+                      onClick={() => setConfidence(level)}
+                    >
+                      {level}
+                    </button>
+                  ))}
+                </div>
+                <div className="subhead">Disposition</div>
+                <div className="filter-row">
+                  {DISPOSITIONS.map((value) => (
+                    <button
+                      key={value}
+                      className={`pill ${disposition === value ? 'is-on' : ''}`}
+                      onClick={() => setDisposition(value)}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+                <div className="review-line" style={{ marginTop: 10 }}>
+                  <span className="dim">Saved at</span>
+                  <strong>{savedEntry?.savedAt ? new Date(savedEntry.savedAt).toLocaleString() : 'Not saved yet'}</strong>
+                </div>
+                <div className="action-row" style={{ marginTop: 10 }}>
+                  <button
+                    className="btn btn-primary"
+                    onClick={addToIncidentReport}
+                    disabled={assignedEvidence.length === 0 || !selectedAnswer}
+                  >
+                    Add to Incident Report
+                  </button>
+                  {nextStage && (
+                    <button
+                      className="btn"
+                      onClick={() => dispatch({ type: 'SET_ACTIVE_STAGE', stageId: nextStage.id })}
+                    >
+                      Next: {nextStage.title} &rarr;
+                    </button>
+                  )}
+                </div>
+                <div className="dim small" style={{ marginTop: 6 }}>
+                  Requires filed evidence and an answer. Adds this stage's answer to the incident
+                  report and completes {stage.title}.
+                </div>
+              </section>
+            </div>
+          </div>
         </div>
-
-        {question ? (
-          <NotebookQuestion
-            question={question}
-            selectedOption={selectedAnswer}
-            onPick={(optionId) => dispatch({ type: 'ANSWER_STAGE_QUESTION', stageId: stage.id, optionId })}
-          />
-        ) : (
-          <section className="artifact-card">
-            <div className="artifact-label">Stage Question</div>
-            <div className="empty">No judgment question is attached to this stage.</div>
-          </section>
-        )}
-
-        <section className="artifact-card">
-          <div className="artifact-label">Analyst Finding</div>
-          <div className="subhead">Confidence</div>
-          <div className="filter-row">
-            {CONFIDENCE_LEVELS.map((level) => (
-              <button
-                key={level}
-                className={`pill ${confidence === level ? 'is-on' : ''}`}
-                onClick={() => setConfidence(level)}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
-          <div className="subhead">Disposition</div>
-          <div className="filter-row">
-            {DISPOSITIONS.map((value) => (
-              <button
-                key={value}
-                className={`pill ${disposition === value ? 'is-on' : ''}`}
-                onClick={() => setDisposition(value)}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-          <div className="review-line" style={{ marginTop: 10 }}>
-            <span className="dim">Saved at</span>
-            <strong>{savedEntry?.savedAt ? new Date(savedEntry.savedAt).toLocaleString() : 'Not saved yet'}</strong>
-          </div>
-          <div className="action-row" style={{ marginTop: 10 }}>
-            <button
-              className="btn btn-primary"
-              onClick={addToIncidentReport}
-              disabled={assignedEvidence.length === 0 || !selectedAnswer}
-            >
-              Add to Incident Report
-            </button>
-            {nextStage && (
-              <button
-                className="btn"
-                onClick={() => dispatch({ type: 'SET_ACTIVE_STAGE', stageId: nextStage.id })}
-              >
-                Next: {nextStage.title} &rarr;
-              </button>
-            )}
-          </div>
-          <div className="dim small" style={{ marginTop: 6 }}>
-            Requires filed evidence and an answer. Adds this stage's answer to the incident
-            report and completes {stage.title}.
-          </div>
-        </section>
-      </div>
+      )}
     </div>
   );
 }

@@ -19,6 +19,7 @@ const initial = {
   showTrustBoundaries: false,
   reportDrawerOpen: false,
   onboardingSeen: false,
+  questionPopoverOpen: false,
 
   // Investigation actions.
   markedEvidence: {},      // { evidenceId: true }
@@ -62,6 +63,7 @@ function normalizeState(saved) {
     assessment: saved.assessment && typeof saved.assessment === 'object' ? saved.assessment : {},
     report: saved.report && Array.isArray(saved.report.entries) ? saved.report : { entries: [] },
     onboardingSeen: Boolean(saved.onboardingSeen),
+    questionPopoverOpen: false,
   };
 }
 
@@ -145,7 +147,7 @@ function reducer(state, action) {
 
     case 'SET_ACTIVE_STAGE': {
       const known = KILL_CHAIN_STAGES.some((s) => s.id === action.stageId);
-      return known ? { ...state, activeStageId: action.stageId } : state;
+      return known ? { ...state, activeStageId: action.stageId, questionPopoverOpen: true } : state;
     }
 
     case 'TOGGLE_TRUST_BOUNDARIES':
@@ -156,6 +158,9 @@ function reducer(state, action) {
 
     case 'ACK_ONBOARDING':
       return { ...state, onboardingSeen: true };
+
+    case 'CLOSE_QUESTION_POPOVER':
+      return { ...state, questionPopoverOpen: false };
 
     case 'MARK_EVIDENCE': {
       const evidence = EVIDENCE_CATALOG.find((item) => item.id === action.evidenceId);
