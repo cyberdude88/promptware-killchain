@@ -268,16 +268,7 @@ function Workspace() {
   const { state, dispatch } = useKillChain();
   const { state: socState } = useSoc();
   const metrics = useKillChainMetrics();
-  const [showOverview, setShowOverview] = useState(true);
-  const [prevStageId, setPrevStageId] = useState(state.activeStageId);
-
-  // When user clicks a stage rail button, hide overview and show that stage
-  useEffect(() => {
-    if (state.activeStageId !== prevStageId) {
-      setShowOverview(false);
-      setPrevStageId(state.activeStageId);
-    }
-  }, [state.activeStageId, prevStageId]);
+  const [overviewOpen, setOverviewOpen] = useState(false);
 
   return (
     <div className="page page-killchain">
@@ -296,28 +287,32 @@ function Workspace() {
 
       <KillChainRail />
 
-      {/* Overview button/link — clicking any stage hides overview; this button brings it back */}
+      {/* Case Overview button — opens a dismissible popup with the case briefing.
+          Not the default view: the analyst's stage log is, so investigation work
+          is visible immediately without an extra click. */}
       <div className="stage-nav" style={{ padding: '8px 16px', borderBottom: '1px solid var(--border)' }}>
-        <button
-          className={`btn ${showOverview ? 'btn-primary' : ''}`}
-          onClick={() => setShowOverview(true)}
-        >
+        <button className="btn" onClick={() => setOverviewOpen(true)}>
           Case Overview
         </button>
       </div>
 
-      {/* Main body — either Overview or Stage Workspace.
-          When Workspace first mounts, showOverview defaults to true.
-          When user clicks a rail stage, KillChainRail dispatches SET_ACTIVE_STAGE
-          but doesn't hide overview — that's the user's choice via "Case Overview" button.
-          However, a stage's view makes most sense when the user is ready to work on it,
-          so in typical UX flow: first time loads overview (default), then user clicks
-          a stage which they expect to work on. The button lets them return to overview
-          at any time. */}
-      {showOverview ? (
-        <OverviewTab />
-      ) : (
-        <StageWorkspace />
+      {/* Main body is always the active stage's workspace — investigation work is
+          visible immediately, no extra click needed. Case Overview is a popup
+          (below), not the default view. */}
+      <StageWorkspace />
+
+      {overviewOpen && (
+        <div className="onboarding-backdrop" role="dialog" aria-modal="true" onClick={() => setOverviewOpen(false)}>
+          <div className="overview-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="completion-head">
+              <div className="panel-title" style={{ marginBottom: 0 }}>Case Overview</div>
+              <button className="btn-link" onClick={() => setOverviewOpen(false)}>close &#10005;</button>
+            </div>
+            <div className="overview-modal-body">
+              <OverviewTab />
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Always show report drawer */}
