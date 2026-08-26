@@ -1624,6 +1624,8 @@ input, select, textarea { font-family: inherit; }
   color: var(--fg-2);
   line-height: 1.6;
   white-space: pre-wrap;
+  max-height: 320px;
+  overflow-y: auto;
 }
 .email-paragraph {
   margin: 0;
@@ -1780,3 +1782,31 @@ input, select, textarea { font-family: inherit; }
   display: flex;
   justify-content: center;
 }
+
+/* ===== Email side drawer (Initial Access stage) ===== */
+.email-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 12, 0.5);
+  z-index: 40;
+}
+.email-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(480px, 92vw);
+  background: var(--bg-1);
+  border-right: 1px solid var(--line);
+  box-shadow: 18px 0 40px rgba(0,0,0,0.4);
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+}
+.email-drawer.is-open { transform: translateX(0); }
+@media (prefers-reduced-motion: reduce) {
+  .email-drawer { transition: none; }
+}
+.email-drawer-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
