@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { TYPE_LABELS } from '../../../content/identityData.js';
+import { CASE } from '../../../content/killChainCase.js';
+import { useKillChain } from '../../../state/KillChainContext.jsx';
 import {
   identityRow, findIdentity, effectiveAccessAt, eventsForIdentity,
   buildAccessTimeline, isDirect, nowAsOfValue, normalizeAsOf,
@@ -68,11 +70,11 @@ function IdentityList({ onSelect }) {
           <thead>
             <tr>
               <th>User</th>
-              <th style={{ width: 130 }}>Department</th>
+              <th style={{ width: 120 }}>Department</th>
               <th style={{ width: 90 }}>Status</th>
+              <th style={{ width: 110 }}>Provisioned</th>
+              <th style={{ width: 220 }}>Privileges</th>
               <th style={{ width: 90 }}>Risk</th>
-              <th style={{ width: 90 }}>Privileged</th>
-              <th style={{ width: 170 }}>Last Activity</th>
             </tr>
           </thead>
           <tbody>
@@ -92,9 +94,9 @@ function IdentityList({ onSelect }) {
                 </td>
                 <td>{row.department}</td>
                 <td>{row.status}</td>
+                <td className="mono">{row.provisioned}</td>
+                <td>{row.privilegeNames.length > 0 ? row.privilegeNames.join(', ') : '—'}</td>
                 <td><span className={RISK_BADGE[row.risk]}>{row.risk}</span></td>
-                <td>{row.privileged ? 'Yes' : 'No'}</td>
-                <td className="mono">{row.lastActivity}</td>
               </tr>
             ))}
             {rows.length === 0 && (
@@ -306,12 +308,15 @@ function HistoryPane({ identity }) {
 }
 
 function IdentityProfile({ identityId, onBack }) {
+  const { state, dispatch } = useKillChain();
   const identity = findIdentity(identityId);
   const [subTab, setSubTab] = useState('overview');
   const [asOf, setAsOf] = useState(NOW);
 
   if (!identity) return <div className="empty">Identity not found.</div>;
   const normalizedAsOf = normalizeAsOf(asOf);
+  const isIncidentIdentity = identity.id === CASE.identity;
+  const marked = Boolean(state.markedEvidence['EVID-002']);
 
   return (
     <div className="kc-tab-pane">
@@ -319,6 +324,28 @@ function IdentityProfile({ identityId, onBack }) {
         <button className="btn" onClick={onBack}>&larr; All Identities</button>
         <span className="dim small">{identity.displayName} <span className="mono">({identity.id})</span></span>
       </div>
+
+      {isIncidentIdentity && (
+        <section className="artifact-card">
+          <div className="artifact-label">Evidence</div>
+          <div className="dim small" style={{ marginBottom: 10 }}>
+            Compare svc-aria-prod's assigned permissions against the other identities in this
+            roster — especially the other AI agents and the decoy service accounts. No role
+            assignment changed in the incident window — if the incident is privilege escalation
+            via abused (not newly granted) permissions, file this permission snapshot as evidence.
+          </div>
+          <div className="action-row">
+            <button
+              className="btn btn-primary"
+              onClick={() => dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-002' })}
+              disabled={marked}
+            >
+              Add Artifact to Incident Report
+            </button>
+            {marked && <span className="dim small">Filed. Answer the stage question in the popup above.</span>}
+          </div>
+        </section>
+      )}
 
       <AsOfControl value={asOf} onChange={setAsOf} />
 

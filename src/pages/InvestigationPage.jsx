@@ -7,7 +7,7 @@ import KillChainOnboarding from '../components/killchain/KillChainOnboarding.jsx
 import ReportDrawer from '../components/killchain/ReportDrawer.jsx';
 import OverviewTab from '../components/killchain/tabs/OverviewTab.jsx';
 import EmailTab from '../components/killchain/tabs/EmailTab.jsx';
-import IdentityTab from '../components/killchain/tabs/IdentityTab.jsx';
+import IdentityExplorer from '../components/killchain/tabs/IdentityExplorer.jsx';
 import StageEventLogPanel from '../components/killchain/StageEventLogPanel.jsx';
 
 // Kill Chain page — Detect & Analyze phase of the incident-response
@@ -154,7 +154,7 @@ function StageWorkspace() {
       case 'initial-access':
         return <EmailTab />;
       case 'privilege-escalation':
-        return <IdentityTab />;
+        return <IdentityExplorer />;
       default:
         return <StageEventLogPanel stageId={stage.id} />;
     }

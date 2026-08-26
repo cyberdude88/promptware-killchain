@@ -88,6 +88,48 @@ export const IDENTITIES = [
     belongsTo: 'e.brandt',
     status: 'Active',
   },
+  {
+    id: 'svc-athena-legal',
+    displayName: 'Athena Legal Assistant',
+    upn: 'svc-athena-legal@northstar-research.test',
+    type: 'ai',
+    department: 'Legal',
+    title: 'AI Agent — Legal Assistant',
+    belongsTo: 'c.mueller',
+    status: 'Active',
+    agentLabel: 'Athena Legal Assistant',
+  },
+  {
+    id: 'svc-scribe-hr',
+    displayName: 'Scribe HR Assistant',
+    upn: 'svc-scribe-hr@northstar-research.test',
+    type: 'ai',
+    department: 'HR',
+    title: 'AI Agent — HR Assistant',
+    belongsTo: null,
+    status: 'Active',
+    agentLabel: 'Scribe HR Assistant',
+  },
+  {
+    id: 'v.torres',
+    displayName: 'v.torres',
+    upn: 'v.torres@northstar-research.test',
+    type: 'human',
+    department: 'Sales',
+    title: 'Account Executive (Former)',
+    belongsTo: null,
+    status: 'Offboarded',
+  },
+  {
+    id: 'svc-legacy-sync',
+    displayName: 'svc-legacy-sync',
+    upn: 'svc-legacy-sync@northstar-research.test',
+    type: 'service',
+    department: 'Sales',
+    title: 'Legacy CRM Sync (Decommissioned)',
+    belongsTo: 'e.brandt',
+    status: 'Disabled',
+  },
 ];
 
 export const TYPE_LABELS = { human: 'Human', ai: 'AI Agent', service: 'Service Account' };
@@ -96,6 +138,7 @@ export const TYPE_LABELS = { human: 'Human', ai: 'AI Agent', service: 'Service A
 // and the Access tab's privileged-access badge.
 export const PRIVILEGED_ASSIGNMENTS = new Set([
   'Finance.Read', 'ExecutiveDocs.Read', 'Directory.Admin', 'Domain.Admin', 'CRM.Write', 'Backup.Write',
+  'IT.Admin', 'Finance.Admin', 'Legal.Admin',
 ]);
 
 // ---------------------------------------------------------------------
@@ -171,4 +214,74 @@ export const ACCESS_HISTORY = [
   { principal_id: 's.iversen', assignment_type: 'elevated', assignment_name: 'Domain.Admin',
     scope: 'Tenant — domain administration (break-glass)', source: 'Direct Assignment',
     valid_from: sd('2026-08-12T22:00:00'), valid_to: sd('2026-08-13T02:10:00'), assigned_by: 'p.singh' },
+
+  // ---- baseline role provisioning for every other human identity (fills
+  // out the Identities table's Provisioned/Privileges columns and each
+  // profile's Access tab, which were previously empty for most staff) ----
+  { principal_id: 'j.alvarez', assignment_type: 'role', assignment_name: 'Repo.Write',
+    scope: 'Engineering source repositories (read/write)', source: 'Direct Assignment',
+    valid_from: sd('2025-09-15T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 'k.osei', assignment_type: 'role', assignment_name: 'Facilities.Write',
+    scope: 'Facilities management system (read/write)', source: 'Direct Assignment',
+    valid_from: sd('2026-02-02T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 'p.singh', assignment_type: 'role', assignment_name: 'IT.Admin',
+    scope: 'Tenant — IT operations administration', source: 'Direct Assignment',
+    valid_from: sd('2024-11-01T09:00:00'), valid_to: null, assigned_by: 'Automated Provisioning' },
+  { principal_id: 'd.park', assignment_type: 'role', assignment_name: 'Repo.Write',
+    scope: 'Engineering source repositories (read/write)', source: 'Direct Assignment',
+    valid_from: sd('2026-01-12T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 'm.doyle', assignment_type: 'role', assignment_name: 'Finance.Write',
+    scope: 'Accounts payable module (read/write)', source: 'Direct Assignment',
+    valid_from: sd('2025-06-20T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 't.nakamura', assignment_type: 'role', assignment_name: 'Procurement.Write',
+    scope: 'Procurement system (read/write)', source: 'Direct Assignment',
+    valid_from: sd('2025-08-04T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 'l.fischer', assignment_type: 'role', assignment_name: 'Product.Write',
+    scope: 'Product roadmap & specs (read/write)', source: 'Direct Assignment',
+    valid_from: sd('2024-05-19T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 'a.novak', assignment_type: 'role', assignment_name: 'Repo.Write',
+    scope: 'Engineering source repositories (read/write)', source: 'Direct Assignment',
+    valid_from: sd('2026-06-08T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 'r.chen', assignment_type: 'role', assignment_name: 'Finance.Admin',
+    scope: 'Finance repository (read/write, admin)', source: 'Direct Assignment',
+    valid_from: sd('2023-10-02T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 'e.brandt', assignment_type: 'role', assignment_name: 'CRM.Write',
+    scope: 'CRM records (read/write)', source: 'Direct Assignment',
+    valid_from: sd('2025-03-11T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+  { principal_id: 'c.mueller', assignment_type: 'role', assignment_name: 'Legal.Admin',
+    scope: 'Legal repository (read/write, admin)', source: 'Direct Assignment',
+    valid_from: sd('2024-08-27T09:00:00'), valid_to: null, assigned_by: 'p.singh' },
+
+  // ---- new AI agents (siblings of ARIA — different products, different
+  // scopes, routine and unprivileged, for contrast against ARIA's excess) ----
+  { principal_id: 'svc-athena-legal', assignment_type: 'group', assignment_name: 'AI-Agents-Prod',
+    scope: 'Tenant — standard AI agent baseline group', source: 'Direct Assignment',
+    valid_from: sd('2026-06-01T09:00:00'), valid_to: null, assigned_by: 'Automated Provisioning' },
+  { principal_id: 'svc-athena-legal', assignment_type: 'role', assignment_name: 'Knowledge.Read',
+    scope: 'Legal repository (read)', source: 'Group: AI-Agents-Prod',
+    valid_from: sd('2026-06-01T09:00:00'), valid_to: null, assigned_by: 'Automated Provisioning' },
+  { principal_id: 'svc-athena-legal', assignment_type: 'role', assignment_name: 'Directory.Read',
+    scope: 'Employee directory (read)', source: 'Group: AI-Agents-Prod',
+    valid_from: sd('2026-06-01T09:00:00'), valid_to: null, assigned_by: 'Automated Provisioning' },
+  { principal_id: 'svc-scribe-hr', assignment_type: 'group', assignment_name: 'AI-Agents-Prod',
+    scope: 'Tenant — standard AI agent baseline group', source: 'Direct Assignment',
+    valid_from: sd('2026-04-20T09:00:00'), valid_to: null, assigned_by: 'Automated Provisioning' },
+  { principal_id: 'svc-scribe-hr', assignment_type: 'role', assignment_name: 'Knowledge.Read',
+    scope: 'HR repository (read)', source: 'Group: AI-Agents-Prod',
+    valid_from: sd('2026-04-20T09:00:00'), valid_to: null, assigned_by: 'Automated Provisioning' },
+  { principal_id: 'svc-scribe-hr', assignment_type: 'role', assignment_name: 'Directory.Read',
+    scope: 'Employee directory (read)', source: 'Group: AI-Agents-Prod',
+    valid_from: sd('2026-04-20T09:00:00'), valid_to: null, assigned_by: 'Automated Provisioning' },
+
+  // ---- offboarded/disabled identities — access cleanly and fully revoked
+  // (valid_to set), contrasting with svc-aria-prod's still-open-ended access ----
+  { principal_id: 'v.torres', assignment_type: 'group', assignment_name: 'Sales-Team',
+    scope: 'CRM records (read) & Sales shared drive', source: 'Direct Assignment',
+    valid_from: sd('2025-11-03T09:00:00'), valid_to: sd('2026-07-25T17:00:00'), assigned_by: 'e.brandt' },
+  { principal_id: 'svc-legacy-sync', assignment_type: 'role', assignment_name: 'CRM.Read',
+    scope: 'CRM records (read)', source: 'Direct Assignment',
+    valid_from: sd('2025-09-10T00:00:00'), valid_to: sd('2026-07-11T00:00:00'), assigned_by: 'e.brandt' },
+  { principal_id: 'svc-legacy-sync', assignment_type: 'role', assignment_name: 'Directory.Read',
+    scope: 'Employee directory (read)', source: 'Direct Assignment',
+    valid_from: sd('2025-09-10T00:00:00'), valid_to: sd('2026-07-11T00:00:00'), assigned_by: 'e.brandt' },
 ];

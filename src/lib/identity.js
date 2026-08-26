@@ -40,6 +40,15 @@ export function accessHistoryFor(principalId) {
   return ACCESS_HISTORY.filter((a) => a.principal_id === principalId);
 }
 
+// Earliest valid_from across an identity's ACCESS_HISTORY — "when this
+// principal's access was first provisioned." Returns null if the identity
+// has no ACCESS_HISTORY entries at all.
+export function provisionedAt(identity) {
+  const history = accessHistoryFor(identity.id);
+  if (history.length === 0) return null;
+  return history.reduce((earliest, a) => (a.valid_from < earliest ? a.valid_from : earliest), history[0].valid_from);
+}
+
 // A permission is effective at time T when
 //   valid_from <= T AND (valid_to IS NULL OR valid_to > T)
 export function effectiveAccessAt(principalId, atValue) {
@@ -51,10 +60,12 @@ export function isDirect(assignment) {
   return assignment.source === 'Direct Assignment';
 }
 
-function computePrivileged(identity, atValue) {
-  return effectiveAccessAt(identity.id, atValue).some((a) => (
-    a.assignment_type === 'elevated' || PRIVILEGED_ASSIGNMENTS.has(a.assignment_name)
-  ));
+// Names of currently-effective privileged assignments, for display in the
+// Identities table (replaces a plain Yes/No with what the privilege is).
+function privilegedNames(identity, atValue) {
+  return effectiveAccessAt(identity.id, atValue)
+    .filter((a) => a.assignment_type === 'elevated' || PRIVILEGED_ASSIGNMENTS.has(a.assignment_name))
+    .map((a) => a.assignment_name);
 }
 
 function computeRisk(identity, atValue) {
@@ -70,12 +81,16 @@ function computeRisk(identity, atValue) {
 // to real "now" so the table reflects current-state access).
 export function identityRow(identity, atValue) {
   const last = lastActivity(identity);
+  const provisioned = provisionedAt(identity);
+  const privNames = privilegedNames(identity, atValue);
   return {
     identity,
     department: identity.department,
     status: identity.status,
     risk: computeRisk(identity, atValue),
-    privileged: computePrivileged(identity, atValue),
+    privileged: privNames.length > 0,
+    privilegeNames: privNames,
+    provisioned: provisioned ? provisioned.slice(0, 10) : '—',
     lastActivity: last ? `${last.date} ${last.ts}` : 'No recorded activity',
     lastActivityRaw: last ? stamp(last) : '',
   };
