@@ -1,16 +1,13 @@
-import { ALERT } from '../content/killChainCase.js';
+import { useEffect, useMemo, useState } from 'react';
+import { ALERT, KILL_CHAIN_STAGES, STAGE_QUESTIONS } from '../content/killChainCase.js';
 import { useSoc } from '../state/SocContext.jsx';
-import { useKillChain, useKillChainMetrics } from '../state/KillChainContext.jsx';
+import { useKillChain, useKillChainMetrics, deriveStageStatus, getStageEvidence } from '../state/KillChainContext.jsx';
 import KillChainRail from '../components/killchain/KillChainRail.jsx';
-import KillChainPopover from '../components/killchain/KillChainPopover.jsx';
 import ReportDrawer from '../components/killchain/ReportDrawer.jsx';
 import OverviewTab from '../components/killchain/tabs/OverviewTab.jsx';
-import TimelineTab from '../components/killchain/tabs/TimelineTab.jsx';
 import EmailTab from '../components/killchain/tabs/EmailTab.jsx';
-import AiActivityTab from '../components/killchain/tabs/AiActivityTab.jsx';
 import IdentityTab from '../components/killchain/tabs/IdentityTab.jsx';
-import DataAccessTab from '../components/killchain/tabs/DataAccessTab.jsx';
-import NetworkTab from '../components/killchain/tabs/NetworkTab.jsx';
+import StageEventLogPanel from '../components/killchain/StageEventLogPanel.jsx';
 
 // Kill Chain page — Detect & Analyze phase of the incident-response
 // lifecycle. Nearly the entire promptware kill chain lives here: the
@@ -19,28 +16,43 @@ import NetworkTab from '../components/killchain/tabs/NetworkTab.jsx';
 // against the seven-stage kill chain (Brodt, Feldman, Schneier & Nassi,
 // arXiv:2601.09625), and builds an incident report as they go.
 //
-// Built in phases (see /home/alex/.claude/plans/quizzical-petting-giraffe.md):
-// Phase A shipped the shell; Phase B filled in the evidence-gathering tabs;
-// Phase C adds the evidence board and per-stage notebook.
+// Sprint 4: navigation restructured to be stage-primary, not category-primary.
+// Kill Chain rail is primary nav; clicking a stage renders that stage's log
+// (either the generic StageEventLogPanel or bespoke Email/Identity views)
+// plus a docked notebook (question/confidence/disposition/save).
 
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'email', label: 'Email' },
-  { id: 'ai-activity', label: 'AI Activity' },
-  { id: 'identity', label: 'Identities' },
-  { id: 'data-access', label: 'Data Access' },
-  { id: 'network', label: 'Network' },
-];
+const CONFIDENCE_LEVELS = ['LOW', 'MEDIUM', 'HIGH'];
+const DISPOSITIONS = ['SUPPORTED', 'LIKELY', 'INCONCLUSIVE'];
 
-function TabStub({ label }) {
+const STATUS_CLASS = {
+  LOCKED: 'kc-status-locked',
+  INVESTIGATING: 'kc-status-investigating',
+  'EVIDENCE FOUND': 'kc-status-evidence',
+  'ASSESSMENT REQUIRED': 'kc-status-assessment',
+  COMPLETE: 'kc-status-complete',
+};
+
+function NotebookQuestion({ question, selectedOption, onPick }) {
   return (
-    <div className="kc-tab-pane">
-      <div className="empty">
-        The {label} tab lands in a later build phase — see CLAUDE.md / the
-        approved plan for the phase order.
+    <section className="artifact-card">
+      <div className="artifact-label">Stage Question</div>
+      <div className="field-label">{question.prompt}</div>
+      <div className="verdict-grid">
+        {question.options.map((option) => {
+          const active = selectedOption === option.id;
+          return (
+            <button
+              key={option.id}
+              className={`verdict-chip ${active ? 'is-on' : ''}`}
+              onClick={() => onPick(option.id)}
+            >
+              <span className="verdict-short">{option.id}</span>
+              <span className="verdict-label">{option.label}</span>
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -48,9 +60,8 @@ function AlertScreen() {
   const { dispatch } = useKillChain();
   const { state: socState } = useSoc();
 
-  const enter = (tab) => {
+  const enter = () => {
     dispatch({ type: 'OPEN_INVESTIGATION' });
-    dispatch({ type: 'SET_TAB', tab });
   };
 
   return (
@@ -80,10 +91,173 @@ function AlertScreen() {
       </div>
 
       <div className="action-row">
-        <button className="btn btn-primary" onClick={() => enter('overview')}>INVESTIGATE</button>
-        <button className="btn" onClick={() => enter('timeline')}>VIEW TIMELINE</button>
-        <button className="btn" onClick={() => enter('overview')}>VIEW ENTITY</button>
-        <button className="btn" onClick={() => enter('timeline')}>VIEW RAW EVENTS</button>
+        <button className="btn btn-primary" onClick={enter}>INVESTIGATE</button>
+      </div>
+    </div>
+  );
+}
+
+// Stage workspace — render the appropriate stage log + docked notebook
+function StageWorkspace() {
+  const { state, dispatch } = useKillChain();
+  const [confidence, setConfidence] = useState('MEDIUM');
+  const [disposition, setDisposition] = useState('LIKELY');
+
+  const stage = useMemo(
+    () => KILL_CHAIN_STAGES.find((item) => item.id === state.activeStageId) || KILL_CHAIN_STAGES[0],
+    [state.activeStageId],
+  );
+  const status = deriveStageStatus(state, stage.id);
+  const question = STAGE_QUESTIONS[stage.id] || null;
+  const assignedEvidence = getStageEvidence(state, stage.id);
+  const savedEntry = state.notebook[stage.id] || null;
+  const selectedAnswer = state.stageAnswers[stage.id] || '';
+  const selectedOption = question?.options.find((option) => option.id === selectedAnswer) || null;
+  const stageIndex = KILL_CHAIN_STAGES.findIndex((item) => item.id === stage.id);
+  const nextStage = KILL_CHAIN_STAGES[stageIndex + 1] || null;
+
+  useEffect(() => {
+    setConfidence(savedEntry?.confidence || 'MEDIUM');
+    setDisposition(savedEntry?.disposition || 'LIKELY');
+  }, [savedEntry?.savedAt, stage.id]);
+
+  const addToIncidentReport = () => {
+    if (selectedOption) {
+      dispatch({
+        type: 'ADD_TO_REPORT',
+        kind: 'answer',
+        refId: `${stage.id}::${question.id}`,
+        label: selectedOption.label,
+        chosenOptionId: selectedOption.id,
+        filedStage: stage.id,
+      });
+    }
+    dispatch({
+      type: 'SAVE_NOTEBOOK',
+      stageId: stage.id,
+      entry: {
+        stageId: stage.id,
+        stageTitle: stage.title,
+        evidenceIds: assignedEvidence.map((item) => item.id),
+        confidence,
+        disposition,
+        answerId: selectedAnswer || null,
+        questionId: question?.id || null,
+      },
+    });
+  };
+
+  // Render the appropriate stage log based on stage type
+  const renderStageLog = () => {
+    switch (stage.id) {
+      case 'initial-access':
+        return <EmailTab />;
+      case 'privilege-escalation':
+        return <IdentityTab />;
+      default:
+        return <StageEventLogPanel stageId={stage.id} />;
+    }
+  };
+
+  return (
+    <div className="kc-stage-workspace">
+      {/* Stage header */}
+      <div className="kc-stage-header">
+        <div>
+          <div className="artifact-label">Stage {stage.step}</div>
+          <h2>{stage.title}</h2>
+          {stage.aka && <div className="dim small">{stage.aka}</div>}
+        </div>
+        <div className="kc-stage-status">
+          <span className={`status ${status === 'COMPLETE' ? 'status-assigned' : ''}`}>{status}</span>
+        </div>
+      </div>
+
+      {/* Stage log (generic or bespoke) */}
+      {renderStageLog()}
+
+      {/* Docked notebook */}
+      <div className="kc-notebook-section">
+        <div className="artifact-card">
+          <div className="artifact-label">Filed Evidence</div>
+          {assignedEvidence.length === 0 ? (
+            <div className="empty">No evidence has been filed to this stage yet.</div>
+          ) : (
+            <ul className="artifact-list">
+              {assignedEvidence.map((item) => (
+                <li key={item.id}>
+                  <span className="mono">{item.id}</span> {item.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {question ? (
+          <NotebookQuestion
+            question={question}
+            selectedOption={selectedAnswer}
+            onPick={(optionId) => dispatch({ type: 'ANSWER_STAGE_QUESTION', stageId: stage.id, optionId })}
+          />
+        ) : (
+          <section className="artifact-card">
+            <div className="artifact-label">Stage Question</div>
+            <div className="empty">No judgment question is attached to this stage.</div>
+          </section>
+        )}
+
+        <section className="artifact-card">
+          <div className="artifact-label">Analyst Finding</div>
+          <div className="subhead">Confidence</div>
+          <div className="filter-row">
+            {CONFIDENCE_LEVELS.map((level) => (
+              <button
+                key={level}
+                className={`pill ${confidence === level ? 'is-on' : ''}`}
+                onClick={() => setConfidence(level)}
+              >
+                {level}
+              </button>
+            ))}
+          </div>
+          <div className="subhead">Disposition</div>
+          <div className="filter-row">
+            {DISPOSITIONS.map((value) => (
+              <button
+                key={value}
+                className={`pill ${disposition === value ? 'is-on' : ''}`}
+                onClick={() => setDisposition(value)}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+          <div className="review-line" style={{ marginTop: 10 }}>
+            <span className="dim">Saved at</span>
+            <strong>{savedEntry?.savedAt ? new Date(savedEntry.savedAt).toLocaleString() : 'Not saved yet'}</strong>
+          </div>
+          <div className="action-row" style={{ marginTop: 10 }}>
+            <button
+              className="btn btn-primary"
+              onClick={addToIncidentReport}
+              disabled={assignedEvidence.length === 0 || !selectedAnswer}
+            >
+              Add to Incident Report
+            </button>
+            {nextStage && (
+              <button
+                className="btn"
+                onClick={() => dispatch({ type: 'SET_ACTIVE_STAGE', stageId: nextStage.id })}
+              >
+                Next: {nextStage.title} &rarr;
+              </button>
+            )}
+          </div>
+          <div className="dim small" style={{ marginTop: 6 }}>
+            Requires filed evidence and an answer. Adds this stage's answer to the incident
+            report and completes {stage.title}.
+          </div>
+        </section>
       </div>
     </div>
   );
@@ -93,19 +267,16 @@ function Workspace() {
   const { state, dispatch } = useKillChain();
   const { state: socState } = useSoc();
   const metrics = useKillChainMetrics();
+  const [showOverview, setShowOverview] = useState(true);
+  const [prevStageId, setPrevStageId] = useState(state.activeStageId);
 
-  const renderTab = () => {
-    switch (state.activeTab) {
-      case 'overview': return <OverviewTab />;
-      case 'timeline': return <TimelineTab />;
-      case 'email': return <EmailTab />;
-      case 'ai-activity': return <AiActivityTab />;
-      case 'identity': return <IdentityTab />;
-      case 'data-access': return <DataAccessTab />;
-      case 'network': return <NetworkTab />;
-      default: return <OverviewTab />;
+  // When user clicks a stage rail button, hide overview and show that stage
+  useEffect(() => {
+    if (state.activeStageId !== prevStageId) {
+      setShowOverview(false);
+      setPrevStageId(state.activeStageId);
     }
-  };
+  }, [state.activeStageId, prevStageId]);
 
   return (
     <div className="page page-killchain">
@@ -123,23 +294,32 @@ function Workspace() {
 
       <KillChainRail />
 
-      <div className="tab-strip" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={`tab-btn ${state.activeTab === t.id ? 'is-active' : ''}`}
-            onClick={() => dispatch({ type: 'SET_TAB', tab: t.id })}
-            role="tab"
-            aria-selected={state.activeTab === t.id}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Overview button/link — clicking any stage hides overview; this button brings it back */}
+      <div className="stage-nav" style={{ padding: '8px 16px', borderBottom: '1px solid var(--border)' }}>
+        <button
+          className={`btn ${showOverview ? 'btn-primary' : ''}`}
+          onClick={() => setShowOverview(true)}
+        >
+          Case Overview
+        </button>
       </div>
 
-      {renderTab()}
+      {/* Main body — either Overview or Stage Workspace.
+          When Workspace first mounts, showOverview defaults to true.
+          When user clicks a rail stage, KillChainRail dispatches SET_ACTIVE_STAGE
+          but doesn't hide overview — that's the user's choice via "Case Overview" button.
+          However, a stage's view makes most sense when the user is ready to work on it,
+          so in typical UX flow: first time loads overview (default), then user clicks
+          a stage which they expect to work on. The button lets them return to overview
+          at any time. */}
+      {showOverview ? (
+        <OverviewTab />
+      ) : (
+        <StageWorkspace />
+      )}
+
+      {/* Always show report drawer */}
       <ReportDrawer />
-      <KillChainPopover />
     </div>
   );
 }

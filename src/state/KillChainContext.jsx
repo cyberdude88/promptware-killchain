@@ -13,20 +13,12 @@ export const useKillChain = () => useContext(KillChainContext);
 
 const STORAGE_KEY = 'killchain:session:v1';
 
-const TABS = [
-  'overview', 'timeline', 'email', 'ai-activity',
-  'identity', 'data-access', 'network',
-];
-
 const initial = {
   opened: false,
-  activeTab: 'overview',
   activeStageId: KILL_CHAIN_STAGES[0].id,
   showTrustBoundaries: false,
   reportDrawerOpen: false,
-  // Kill Chain notebook — a floating pill/popover reachable from every
-  // artifact tab, not a page of its own. See KillChainRail + KillChainPopover.
-  killChainPopoverOpen: false,
+  onboardingSeen: false,
 
   // Investigation actions.
   markedEvidence: {},      // { evidenceId: true }
@@ -69,10 +61,7 @@ function normalizeState(saved) {
     containmentSelected: Array.isArray(saved.containmentSelected) ? saved.containmentSelected : [],
     assessment: saved.assessment && typeof saved.assessment === 'object' ? saved.assessment : {},
     report: saved.report && Array.isArray(saved.report.entries) ? saved.report : { entries: [] },
-    activeTab: TABS.includes(saved.activeTab) ? saved.activeTab : 'overview',
-    // Never persist the popover open — reloading mid-session shouldn't
-    // reopen a floating panel over whatever tab comes back up.
-    killChainPopoverOpen: false,
+    onboardingSeen: Boolean(saved.onboardingSeen),
   };
 }
 
@@ -154,9 +143,6 @@ function reducer(state, action) {
     case 'OPEN_INVESTIGATION':
       return { ...state, opened: true };
 
-    case 'SET_TAB':
-      return TABS.includes(action.tab) ? { ...state, activeTab: action.tab } : state;
-
     case 'SET_ACTIVE_STAGE': {
       const known = KILL_CHAIN_STAGES.some((s) => s.id === action.stageId);
       return known ? { ...state, activeStageId: action.stageId } : state;
@@ -168,20 +154,8 @@ function reducer(state, action) {
     case 'TOGGLE_REPORT_DRAWER':
       return { ...state, reportDrawerOpen: !state.reportDrawerOpen };
 
-    // Kill Chain popover: opened from the rail (with a target stage) or the
-    // collapsed pill (toggles in place, keeping whatever stage was active).
-    case 'OPEN_KILLCHAIN_POPOVER':
-      return {
-        ...state,
-        activeStageId: action.stageId || state.activeStageId,
-        killChainPopoverOpen: true,
-      };
-
-    case 'CLOSE_KILLCHAIN_POPOVER':
-      return { ...state, killChainPopoverOpen: false };
-
-    case 'TOGGLE_KILLCHAIN_POPOVER':
-      return { ...state, killChainPopoverOpen: !state.killChainPopoverOpen };
+    case 'ACK_ONBOARDING':
+      return { ...state, onboardingSeen: true };
 
     case 'MARK_EVIDENCE': {
       const evidence = EVIDENCE_CATALOG.find((item) => item.id === action.evidenceId);
