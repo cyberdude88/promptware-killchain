@@ -3,6 +3,7 @@ import { ALERT, KILL_CHAIN_STAGES, STAGE_QUESTIONS } from '../content/killChainC
 import { useSoc } from '../state/SocContext.jsx';
 import { useKillChain, useKillChainMetrics, deriveStageStatus, getStageEvidence } from '../state/KillChainContext.jsx';
 import KillChainRail from '../components/killchain/KillChainRail.jsx';
+import KillChainOnboarding from '../components/killchain/KillChainOnboarding.jsx';
 import ReportDrawer from '../components/killchain/ReportDrawer.jsx';
 import OverviewTab from '../components/killchain/tabs/OverviewTab.jsx';
 import EmailTab from '../components/killchain/tabs/EmailTab.jsx';
@@ -280,6 +281,7 @@ function Workspace() {
 
   return (
     <div className="page page-killchain">
+      {!state.onboardingSeen && <KillChainOnboarding />}
       <div className="page-head">
         <div>
           <h1>Promptware Kill Chain: {socState.incidentId}</h1>
