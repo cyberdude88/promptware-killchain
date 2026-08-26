@@ -71,14 +71,14 @@ export default function EmailTab() {
   const { state, dispatch } = useKillChain();
   const [view, setView] = useState('raw');
   const [selectedId, setSelectedId] = useState(EMAIL.messageId);
-  const injectedMarked = Boolean(state.markedEvidence['EVID-003']);
+  const injectedMarked = Boolean(state.markedEvidence['EVID-001']);
   const claim = state.claims[CLAIM_ID] || null;
 
   const selected = EMAILS.find((m) => m.messageId === selectedId) || EMAIL;
   const isFlagged = selected.messageId === EMAIL.messageId;
 
   const markInjection = () => {
-    dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-003' });
+    dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-001' });
     dispatch({ type: 'SET_CLAIM', claimId: CLAIM_ID, verdict: 'injection' });
   };
 

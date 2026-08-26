@@ -61,7 +61,7 @@ function IdentityLogsPane() {
               className="btn btn-primary"
               onClick={() => {
                 if (!selectedOption) return;
-                dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-004' });
+                dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-002' });
                 dispatch({
                   type: 'ADD_TO_REPORT',
                   kind: 'answer',
