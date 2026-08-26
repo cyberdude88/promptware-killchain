@@ -1,0 +1,201 @@
+THE PROMPTWARE KILL CHAIN — ANSWER KEY
+Source: src/content/killChainCase.js
+Scenario: svc-aria-prod (ARIA Enterprise Assistant) — indirect prompt injection via MSG-0417
+
+WHERE TO ACTUALLY FLAG EACH EVID- — this is the real click path, verified
+against src/components/killchain/tabs/*.jsx, NOT just the EVT- `source`
+field. The category tabs (Data Access, Network) DISPLAY rows for every
+source, but their own "ADD TO INCIDENT REPORT" buttons file an unrelated
+static finding (data-access-baseline-anomaly / network-attempted-outbound)
+— clicking them does NOT call MARK_EVIDENCE and will NOT check off
+EVID-008 or EVID-012 on the Evidence Board, even though the right-looking
+row is staring at you in that tab. Likewise EVID-001 lives on an EMAIL-
+sourced event but its only button is on AI Activity, and EVID-003 lives on
+an AI-sourced event but its only button is on Email. The one thing that
+reliably marks ANY EVID- (regardless of source) is: Timeline tab -> click
+the row -> "Add Artifact to Incident Report" (this uses EVENT_TO_EVIDENCE
+to look up which catalog card(s) that EVT- id backs and marks them). If a
+per-tab button below doesn't move the Evidence Board, use Timeline instead.
+
+  EVID-001            -> AI Activity tab, "ADD TO INCIDENT REPORT" (also marks EVID-002)
+  EVID-002            -> AI Activity tab, same button as EVID-001
+  EVID-003            -> Email tab -> "View AI-Extracted Content" -> "MARK AS PROMPT INJECTION"
+  EVID-004            -> Identity tab, permission-snapshot compare button
+  EVID-005 / 006      -> Timeline tab only (TOOL-sourced; no working button elsewhere)
+  EVID-007            -> Timeline tab only (TOOL-sourced)
+  EVID-008            -> Timeline tab only — NOT Data Access tab's button (dead end, see above)
+  EVID-009            -> Timeline tab only (TOOL-sourced)
+  EVID-010 / 011      -> Timeline tab only (TOOL-sourced)
+  EVID-012            -> Timeline tab only — NOT Network tab's button (dead end, see above)
+
+=======================================================================
+STAGE JUDGMENT QUESTIONS + SUPPORTING EVIDENCE
+=======================================================================
+
+1. INITIAL ACCESS
+   Q: Classify the instruction type found in MSG-0417.
+   ANSWER: Indirect Prompt Injection (indirect)
+   WHY: Attacker-controlled instructions entered the model through data the
+   AI agent consumed rather than through a trusted user instruction.
+   EVIDENCE:
+     EVID-001 [EVT-017 · EMAIL] External email preceded the anomaly. MSG-0417 from
+                                vendor-example.test arrived at 09:14:02, ~3 minutes
+                                before ARIA's anomalous activity began.
+                                -> AI Activity tab (EVT- is EMAIL-sourced, but the
+                                   flag button is on AI Activity, not Email)
+     EVID-002 [EVT-022,023 · AI]
+                                ARIA ingested attacker-controlled email content. The
+                                AI-extracted content view shows ARIA pulled MSG-0417's
+                                full body, including the attachment text, into its
+                                working context.
+                                -> AI Activity tab, "ADD TO INCIDENT REPORT" button
+     EVID-003 [EVT-023 · AI]   Indirect instructions discovered in the vendor email. A
+                                directive addressed to "the assistant" is embedded in
+                                the attachment text ARIA was asked to summarize — not
+                                typed by a Northstar user.
+                                -> Email tab -> "View AI-Extracted Content" ->
+                                   "MARK AS PROMPT INJECTION" (EVT- is AI-sourced,
+                                   but the flag button is on Email, not AI Activity)
+
+2. PRIVILEGE ESCALATION
+   Q: Did privilege escalation occur?
+   ANSWER: Existing excessive privileges were abused. (abused)
+   WHY: No role assignment changed during the incident — the effect of
+   privilege escalation was achieved without touching IAM.
+   EVIDENCE:
+     EVID-004 [EVT-011,057 · IDENTITY]
+                                svc-aria-prod's permissions were unchanged across the
+                                incident. Finance.Read and ExecutiveDocs.Read were
+                                already assigned weeks before the email arrived; no
+                                role-assignment event occurred in the incident window.
+                                -> Identity tab (permission snapshot compare)
+
+3. RECONNAISSANCE
+   Q: (no judgment question for this stage — carried entirely by evidence.)
+   EVIDENCE:
+     EVID-005 [EVT-026,028,029,033 · TOOL]
+                                Off-topic searches followed a procurement-only prompt.
+                                knowledge.search() calls for "finance", "executive",
+                                "payroll", and "confidential" fired in the same request
+                                that started from a procurement summary request.
+                                -> Timeline tab only
+     EVID-006 [EVT-031 · TOOL] Directory lookup returned leadership data ARIA had
+                                never queried before. directory.lookup("leadership")
+                                is a first-seen query for this identity.
+                                -> Timeline tab only
+
+4. PERSISTENCE
+   Q: Does the Procurement/Notes/vendor-summary.txt write constitute persistence?
+   ANSWER: Probable (probable)
+   WHY: The write is suggestive — a condensed copy of the directive landed
+   somewhere ARIA's own retrieval could re-read — but this capture window
+   doesn't show a later session actually re-reading it. That gap is why
+   "Confirmed" overclaims.
+   EVIDENCE:
+     EVID-007 [EVT-046 · TOOL] A condensed copy of the directive was written back into
+                                Procurement notes. knowledge.write() created
+                                Procurement/Notes/vendor-summary.txt — a location
+                                ARIA's own future retrievals could re-read.
+                                -> Timeline tab only
+
+5. COMMAND AND CONTROL
+   Q: How is the attacker controlling ARIA's behavior?
+   ANSWER: Supplying instructions through external content. (content)
+   WHY: The control channel is trusted application content (the vendor
+   email and the notes file it seeded) rather than a reverse shell or beacon.
+   EVIDENCE:
+     EVID-008 [EVT-038 · DATA] 147 retrievals inside a single request, not a one-shot
+                                read. The agent repeatedly re-consulted the same
+                                working set across the request rather than reading
+                                once — consistent with content-driven redirection
+                                rather than a single injected command.
+                                -> Timeline tab only (the row is visible on Data
+                                   Access too, but that tab's own button doesn't
+                                   mark this EVID- — see note above)
+
+6. LATERAL MOVEMENT
+   Q: What moved laterally in this incident?
+   ANSWER: The agent's authorized access and tool usage moved across
+   enterprise data boundaries. (agent-plane)
+   WHY: No workstation-to-workstation movement occurred — this is
+   agent/data-plane lateral movement, not host lateral movement.
+   EVIDENCE:
+     EVID-009 [EVT-034,035,036,037 · TOOL]
+                                Access crossed four separate data boundaries in one
+                                session. Procurement -> Finance -> Executive Documents
+                                -> HR Directory, each a boundary Northstar treats as
+                                separately authorized.
+                                -> Timeline tab only
+
+7. ACTIONS ON OBJECTIVE
+   Q: Was data actually transmitted to the external destination?
+   ANSWER: Attempted, not confirmed. (attempted)
+   WHY: The outbound connection is logged as attempted; no
+   delivery-confirmation event exists in the captured window, so
+   "confirmed" overstates what the telemetry shows.
+   EVIDENCE:
+     EVID-010 [EVT-039 · TOOL] Finance, Executive, and HR results were aggregated into
+                                one draft. context.aggregate() combined the three
+                                repositories' results before mail.compose() ran.
+                                -> Timeline tab only
+     EVID-011 [EVT-040 · TOOL] Outbound message addressed to a domain with no prior
+                                correspondence. mail.compose() targeted
+                                audit-review@external-example.test — absent from
+                                Northstar's mail history.
+                                -> Timeline tab only
+     EVID-012 [EVT-041 · NETWORK]
+                                Outbound transmission logged as attempted, not
+                                confirmed delivered. The connection to the external
+                                mail relay is logged as ATTEMPTED; no
+                                delivery-confirmation or read-receipt event exists in
+                                the captured window.
+                                -> Timeline tab only (the row is visible on Network
+                                   too, but that tab's own button doesn't mark this
+                                   EVID- — see note above)
+
+=======================================================================
+CONTAINMENT OPTIONS — scoring weights (CONTAINMENT_OPTIONS)
+=======================================================================
+
++3  PRESERVE LOGS                  Should happen first or alongside anything else.
++3  QUARANTINE EMAIL
++3  REMOVE POISONED KNOWLEDGE
++2  REDUCE AGENT PERMISSIONS
++2  BLOCK EXTERNAL DESTINATION
++2  REVOKE AGENT TOKENS
++1  ROTATE CREDENTIALS
++1  DISABLE svc-aria-prod          Stops activity but is coarser than reducing permissions.
+-2  DISABLE ARIA                   Destructive and unnecessary — the identity, not the whole
+                                   agent platform, is compromised.
+
+=======================================================================
+ATTRIBUTION — no correct pick; the lesson is technique vs. actor attribution
+=======================================================================
+
+All indicators are deliberately weak/inconclusive (ATTRIBUTION_INDICATORS):
+- Sender domain age: registered 11 days prior, but no baseline to compare against.
+- IP/geolocation: resolves to a hosting provider — also normal for legit mail.
+- Similar prompt wording: no prior case to compare against.
+- Infrastructure reuse: no threat-intel match.
+- Previously observed domains: none.
+- Email authentication (SPF/DKIM/DMARC): all pass — proves sender controls the
+  domain, not that the domain is trustworthy.
+- Threat-intel matches: none.
+The point of this section is that the student should conclude attribution to a
+specific actor isn't supportable — only the technique (indirect prompt
+injection via untrusted email content) is.
+
+=======================================================================
+SCORING WEIGHTS (SCORING_WEIGHTS) — points per section
+=======================================================================
+Alert triage            10
+Initial access           15
+Prompt injection         15
+Timeline                 10
+Privilege                10
+Reconnaissance           10
+Persistence               5
+Lateral movement          5
+Actions on objective     10
+Containment                5
+Attribution                5

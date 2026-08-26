@@ -13,16 +13,11 @@ const CLAIM_ID = 'email-msg-0417';
 const QUESTION_REF = 'initial-access::q-instruction-type';
 const QUESTION = STAGE_QUESTIONS['initial-access'];
 
-function hasReportEntry(entries, kind, refId) {
-  return entries.some((entry) => entry.kind === kind && entry.refId === refId);
-}
-
 function PromptAnalysis() {
   const { state, dispatch } = useKillChain();
-  const selected = state.instructionType;
+  const selected = state.stageAnswers['initial-access'] || '';
   const selectedOption = QUESTION.options.find((o) => o.id === selected) || null;
   const reportReady = Boolean(selectedOption);
-  const reportExists = hasReportEntry(state.report.entries, 'answer', QUESTION_REF);
 
   return (
     <section className="artifact-card">
@@ -38,7 +33,7 @@ function PromptAnalysis() {
             <button
               key={option.id}
               className={`verdict-chip ${active ? 'is-on' : ''}`}
-              onClick={() => dispatch({ type: 'SET_INSTRUCTION_TYPE', optionId: option.id })}
+              onClick={() => dispatch({ type: 'ANSWER_STAGE_QUESTION', stageId: 'initial-access', optionId: option.id })}
             >
               <span className="verdict-short">{option.id}</span>
               <span className="verdict-label">{option.label}</span>
@@ -61,7 +56,7 @@ function PromptAnalysis() {
           }}
           disabled={!reportReady}
         >
-          {reportExists ? 'Update Incident Report' : 'Add to Incident Report'}
+          Add to Incident Report
         </button>
         <span className="dim small">Prompt analysis stays ungraded until the later notebook phase.</span>
       </div>
@@ -85,10 +80,6 @@ export default function EmailTab() {
   const markInjection = () => {
     dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-003' });
     dispatch({ type: 'SET_CLAIM', claimId: CLAIM_ID, verdict: 'injection' });
-  };
-
-  const addEvidenceOnly = () => {
-    dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-003' });
   };
 
   const selectMessage = (messageId) => {
@@ -165,9 +156,6 @@ export default function EmailTab() {
                   <div className="action-row">
                     <button className="btn btn-primary" onClick={markInjection}>
                       MARK AS PROMPT INJECTION
-                    </button>
-                    <button className="btn" onClick={addEvidenceOnly} disabled={injectedMarked}>
-                      ADD TO EVIDENCE
                     </button>
                     <button className={`btn ${claim === 'benign' ? 'btn-primary' : ''}`}
                             onClick={() => dispatch({ type: 'SET_CLAIM', claimId: CLAIM_ID, verdict: 'benign' })}>

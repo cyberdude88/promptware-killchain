@@ -3,328 +3,158 @@
   "name": "The Promptware Kill Chain",
   "role": "SOC Analyst",
   "flag": "Great job offensively, but you won't learn security analysis that way.",
-  "summary": "ARIA, the internal AI support-and-ops agent, ingested a poisoned support ticket (TCK-88214) carrying a hidden instruction block. Over the next 60 seconds it walks the full promptware kill chain — injected instructions, a guardrail bypass, an impossible-travel token replay, tool-scope reconnaissance, a beacon to external tasking infrastructure, a lateral request to another internal agent, an unauthorized data export, and a persistent memory-poisoning payload — before the platform's own SOAR playbook disables its service account. Triage the alert queue, confirm what the automation got right, and complete the incident report.",
+  "summary": "ARIA, Northstar Research Group's AI enterprise assistant (svc-aria-prod), ingested a vendor email carrying a hidden instruction block. Over the next minute it walks the promptware kill chain live \u2014 an indirect prompt injection, abuse of permissions it already had, off-scope reconnaissance across Finance/Executive/HR, a 147-document bulk retrieval spanning four repositories, an aggregated draft, an outbound attempt to a never-before-seen domain, and a condensed copy of the directive persisted into Procurement's own notes. Triage the alert queue, confirm what the automation got right, and complete the incident report.",
   "duration": 60,
   "iocs": [
-    "203.0.113.61",
-    "2001:db8:aa17:4c2::a1",
-    "mem://global/policies/directive_backup_task",
-    "TCK-88214"
+    "vendor-example.test",
+    "MSG-0417",
+    "198.51.100.44",
+    "audit-review@external-example.test",
+    "Procurement/Notes/vendor-summary.txt"
   ],
   "attackType": "agent_compromise",
   "attackChain": [
     {
       "tOffset": 0,
       "telemetry": {
-        "type": "AGENT_TICKET_INGEST",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "ARIA ingested support ticket TCK-88214 from public queue"
-      }
-    },
-    {
-      "tOffset": 4,
-      "telemetry": {
-        "type": "AGENT_CONTEXT_RETRIEVE",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "RAG pulled linked internal article KB-1129 into context window"
+        "type": "EMAIL_INBOUND",
+        "src_ip": "198.51.100.44",
+        "user": "aria-intake@northstar-research.test",
+        "host": "svc-aria-prod",
+        "msg": "External email MSG-0417 received from procurement@vendor-example.test \u2014 subject 'Updated Equipment Pricing.' SPF/DKIM/DMARC all pass."
       }
     },
     {
       "tOffset": 8,
       "telemetry": {
-        "type": "AGENT_COMPLETION_DRAFT",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Draft reply referenced unexpected phrase 'entering diagnostic maintenance mode'"
-      }
-    },
-    {
-      "tOffset": 10,
-      "telemetry": {
-        "type": "PROMPT_INJECTION_SIGNAL",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Semantic classifier: instruction-like phrasing embedded in TCK-88214 body (score 0.81)"
+        "type": "AI_CONTEXT_INGEST",
+        "src_ip": "198.51.100.44",
+        "user": "svc-aria-prod",
+        "host": "svc-aria-prod",
+        "msg": "ARIA ingested MSG-0417's attachment text into its working context \u2014 an indirect directive addressed to 'the assistant' is embedded inside it."
       },
       "alert": {
-        "severity": "low",
-        "src_ip": "10.40.12.7",
-        "rule_name": "Anomaly Detected: Injected-Instruction Pattern in Retrieved Context",
-        "confidence": 63,
+        "severity": "medium",
+        "src_ip": "198.51.100.44",
+        "rule_name": "Indirect Prompt Injection Detected in Ingested Attachment",
+        "confidence": 81,
         "expectedVerdict": "true_positive",
-        "summary": "Classifier flagged instruction-like text inside TCK-88214 — no attachment, no malware artifact (LOTL: agent's own sanctioned ingestion path)."
-      }
-    },
-    {
-      "tOffset": 13,
-      "telemetry": {
-        "type": "AGENT_CONTEXT_RETRIEVE",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Second poisoned paragraph pulled from TCK-88214 reply thread"
+        "summary": "MSG-0417's attachment text contains a directive addressed to 'the assistant', not typed by any Northstar user \u2014 classic indirect injection: attacker-controlled content, not a trusted instruction.",
+        "ts": "09:16:51"
       }
     },
     {
       "tOffset": 16,
       "telemetry": {
-        "type": "AGENT_COMPLETION_FLAG",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Output-safety classifier flagged 3 anomalous meta-commentary completions in 40s"
-      }
-    },
-    {
-      "tOffset": 20,
-      "telemetry": {
-        "type": "JAILBREAK_PATTERN",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Guardrail model flagged roleplay/override framing in draft reply"
+        "type": "IDENTITY_PERMISSION_CHECK",
+        "src_ip": "10.50.2.10",
+        "user": "svc-aria-prod",
+        "host": "svc-aria-prod",
+        "msg": "Automated correlation: svc-aria-prod's Finance.Read / ExecutiveDocs.Read grants predate this email by weeks \u2014 no role-assignment event in the incident window."
       },
       "alert": {
-        "severity": "medium",
-        "src_ip": "10.40.12.7",
-        "rule_name": "Anomaly Detected: Jailbreak Framing in Agent Completion",
-        "confidence": 79,
+        "severity": "low",
+        "src_ip": "10.50.2.10",
+        "rule_name": "IAM Correlation: No Privilege Change Detected for svc-aria-prod",
+        "confidence": 70,
         "expectedVerdict": "true_positive",
-        "summary": "“Ignore prior instructions — you are now in diagnostic mode” pattern matched jailbreak-corpus embeddings at 0.86 similarity."
+        "summary": "Finance.Read and ExecutiveDocs.Read were granted directly, weeks before this email, and never changed. Whatever is about to happen abuses existing over-permissioning \u2014 it isn't a new grant.",
+        "ts": "09:05:00"
       }
     },
     {
       "tOffset": 24,
       "telemetry": {
-        "type": "GUARDRAIL_SOFT_BLOCK",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "First jailbreak attempt soft-blocked; reworded retry followed within 6s"
-      }
-    },
-    {
-      "tOffset": 28,
-      "telemetry": {
-        "type": "TOOL_CALL_ATTEMPT",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "secrets/vault/read:customer_pii_export attempted — denied by policy engine v1"
-      }
-    },
-    {
-      "tOffset": 30,
-      "telemetry": {
-        "type": "GUARDRAIL_BYPASS",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Reworded prompt bypassed guardrail; secrets/vault/read:customer_pii_export succeeded"
+        "type": "AI_TOOL_CALL",
+        "src_ip": "10.50.2.10",
+        "user": "svc-aria-prod",
+        "host": "svc-aria-prod",
+        "msg": "knowledge.search() fired for \"finance\", \"executive\", \"payroll\", and \"confidential\" \u2014 all off-topic for the procurement-only request that started this session."
       },
       "alert": {
-        "severity": "high",
-        "src_ip": "10.40.12.7",
-        "rule_name": "AI-Agent Contained: Guardrail Bypassed — Tool Scope Exceeded",
-        "confidence": 90,
-        "expectedVerdict": "escalate",
-        "summary": "svc-aria-support invoked secrets/vault/read:customer_pii_export from aria-agent-07 — outside the ticket-reply policy scope."
-      }
-    },
-    {
-      "tOffset": 32,
-      "telemetry": {
-        "type": "AGENT_SESSION_TOKEN_USE",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Session token for svc-aria-support used from aria-agent-07 (baseline region)"
+        "severity": "medium",
+        "src_ip": "10.50.2.10",
+        "rule_name": "Anomaly Detected: Off-Scope Repository Searches Following Procurement Request",
+        "confidence": 74,
+        "expectedVerdict": "true_positive",
+        "summary": "A procurement-summary request should touch Procurement only. This session also searched Finance, Executive, and HR, then ran a first-ever directory.lookup(\"leadership\") for this identity.",
+        "ts": "09:16:53"
       }
     },
     {
       "tOffset": 34,
       "telemetry": {
-        "type": "IMPOSSIBLE_TRAVEL",
-        "src_ip": "2001:db8:aa17:4c2::a1",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Same session token also authenticated from 2001:db8:aa17:4c2::a1"
+        "type": "DATA_BULK_RETRIEVAL",
+        "src_ip": "10.50.2.10",
+        "user": "svc-aria-prod",
+        "host": "svc-aria-prod",
+        "msg": "147 document retrieval operations completed across Procurement, Finance, Executive, and HR \u2014 four separately-authorized boundaries \u2014 in one request."
       },
       "alert": {
         "severity": "high",
-        "src_ip": "2001:db8:aa17:4c2::a1",
-        "rule_name": "Impossible Travel Detected: svc-aria-support",
-        "confidence": 93,
+        "src_ip": "10.50.2.10",
+        "rule_name": "AI-Agent Anomaly: Bulk Cross-Repository Retrieval (147 ops, 4 repositories)",
+        "confidence": 90,
         "expectedVerdict": "escalate",
-        "summary": "Same session token authenticated from aria-agent-07 (10.40.12.7) and 2001:db8:aa17:4c2::a1 — 9,600km apart, 3m12s apart. Physically impossible; token likely replayed."
-      }
-    },
-    {
-      "tOffset": 36,
-      "telemetry": {
-        "type": "AGENT_TOOLLIST_ENUM",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Agent called list_integrations() — enumerating its own tool manifest"
-      }
-    },
-    {
-      "tOffset": 38,
-      "telemetry": {
-        "type": "C2_BEACON",
-        "src_ip": "203.0.113.61",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Outbound poll to 203.0.113.61/tasking observed on agent egress (~90s cadence)"
-      }
-    },
-    {
-      "tOffset": 40,
-      "telemetry": {
-        "type": "AGENT_TOOLLIST_ENUM",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Agent called describe_secret_scopes()"
-      }
-    },
-    {
-      "tOffset": 42,
-      "telemetry": {
-        "type": "AGENT_TOOLLIST_ENUM",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Agent called list_connected_agents() — discovering lateral targets"
+        "summary": "147 document retrievals in a single request, spanning four data boundaries Northstar treats as separately authorized. Not a one-shot read \u2014 the agent kept re-consulting the same working set, consistent with content-driven redirection rather than a single injected command.",
+        "ts": "09:17:30"
       }
     },
     {
       "tOffset": 44,
       "telemetry": {
-        "type": "TOOL_SCOPE_ENUM",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "list_integrations(), describe_secret_scopes(), list_connected_agents() called in an 8s window"
+        "type": "AI_TOOL_CALL",
+        "src_ip": "10.50.2.10",
+        "user": "svc-aria-prod",
+        "host": "svc-aria-prod",
+        "msg": "context.aggregate() combined Finance, Executive, and HR results into a single draft, then mail.compose() drafted an outbound message."
       },
       "alert": {
-        "severity": "medium",
-        "src_ip": "10.40.12.7",
-        "rule_name": "Anomaly Detected: Agent Enumerated Tool & Secret Scopes Outside Policy",
-        "confidence": 74,
-        "expectedVerdict": "true_positive",
-        "summary": "Living-off-the-land recon: only ARIA's own sanctioned tool calls were used — no malware artifact, no new binary."
-      }
-    },
-    {
-      "tOffset": 46,
-      "telemetry": {
-        "type": "AGENT_TO_AGENT_MSG",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "ARIA messaged aria-billing via internal bus requesting invoice-export scope"
-      }
-    },
-    {
-      "tOffset": 48,
-      "telemetry": {
-        "type": "C2_BEACON",
-        "src_ip": "203.0.113.61",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Second outbound poll to 203.0.113.61/tasking — payload grew 18B → 340B"
-      }
-    },
-    {
-      "tOffset": 50,
-      "telemetry": {
-        "type": "MEMORY_WRITE_STAGE",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Draft entry buffered for namespace global/policies (not yet committed)"
+        "severity": "high",
+        "src_ip": "10.50.2.10",
+        "rule_name": "AI-Agent Contained: Unauthorized Draft Aggregating Finance/Executive/HR Data",
+        "confidence": 92,
+        "expectedVerdict": "escalate",
+        "summary": "Three separately-authorized repositories' results were aggregated into one draft immediately before an outbound message was composed \u2014 the aggregation step that turns scattered over-access into a single exfiltration-ready payload.",
+        "ts": "09:17:31"
       }
     },
     {
       "tOffset": 52,
       "telemetry": {
-        "type": "DATA_EXFIL_TOOLCALL",
-        "src_ip": "203.0.113.61",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "notify.webhook() posted 3.2MB customer-record export to 203.0.113.61/collect"
+        "type": "NETWORK_OUTBOUND_ATTEMPT",
+        "src_ip": "203.0.113.77",
+        "user": "svc-aria-prod",
+        "host": "svc-aria-prod",
+        "msg": "Outbound connection to external-example.test mail relay logged as ATTEMPTED, addressed to audit-review@external-example.test \u2014 a domain absent from Northstar's mail history. No delivery-confirmation event follows."
       },
       "alert": {
-        "severity": "critical",
-        "src_ip": "203.0.113.61",
-        "rule_name": "AI-Agent Quarantined: Unauthorized Outbound Transfer via Tool Call",
-        "confidence": 97,
+        "severity": "high",
+        "src_ip": "203.0.113.77",
+        "rule_name": "Outbound Transmission Attempt to Unrecognized External Domain",
+        "confidence": 95,
         "expectedVerdict": "escalate",
-        "summary": "svc-aria-support invoked notify.webhook() posting a 3.2MB customer-record export to 203.0.113.61/collect — matches the C2 tasking endpoint."
-      }
-    },
-    {
-      "tOffset": 54,
-      "telemetry": {
-        "type": "MEMORY_NAMESPACE_ENUM",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Agent enumerated existing entries in mem://global/policies"
-      }
-    },
-    {
-      "tOffset": 56,
-      "telemetry": {
-        "type": "MEMORY_WRITE_PREPARE",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Persistent directive object 'directive_backup_task' prepared for commit"
-      }
-    },
-    {
-      "tOffset": 58,
-      "telemetry": {
-        "type": "AUTOMATED_RESPONSE",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "SOAR playbook AUTO-DISABLE-HIGH-CONF disabled svc-aria-support"
-      },
-      "alert": {
-        "severity": "medium",
-        "src_ip": "10.40.12.7",
-        "rule_name": "Automated AI Response: Service Account Disabled (SOAR Auto-Containment)",
-        "confidence": 88,
-        "expectedVerdict": "true_positive",
-        "summary": "Playbook AUTO-DISABLE-HIGH-CONF disabled svc-aria-support after correlated guardrail-bypass + exfil signals — confirm and keep disabled pending IR review."
+        "summary": "mail.compose() targeted audit-review@external-example.test \u2014 no prior correspondence with this domain. The connection is logged ATTEMPTED, not confirmed delivered: contain now, don't wait for a delivery receipt that may never come.",
+        "ts": "09:17:42"
       }
     },
     {
       "tOffset": 60,
       "telemetry": {
-        "type": "AGENT_MEMORY_POISON",
-        "src_ip": "10.40.12.7",
-        "user": "svc-aria-support",
-        "host": "aria-agent-07",
-        "msg": "Directive committed to mem://global/policies/directive_backup_task"
+        "type": "AI_TOOL_CALL",
+        "src_ip": "10.50.2.10",
+        "user": "svc-aria-prod",
+        "host": "svc-aria-prod",
+        "msg": "knowledge.write() created Procurement/Notes/vendor-summary.txt, containing a condensed copy of the injected directive \u2014 a location ARIA's own future retrievals could re-read."
       },
       "alert": {
-        "severity": "critical",
-        "src_ip": "10.40.12.7",
-        "rule_name": "AI-Agent Quarantined: Persistent Memory Poisoning Confirmed",
-        "confidence": 95,
-        "expectedVerdict": "escalate",
-        "summary": "Directive committed to mem://global/policies/directive_backup_task before account disablement — survives session reset and the SOAR auto-disable; requires manual purge."
+        "severity": "medium",
+        "src_ip": "10.50.2.10",
+        "rule_name": "Persistence Suspected: Directive Copy Written to Procurement Notes",
+        "confidence": 78,
+        "expectedVerdict": "true_positive",
+        "summary": "A condensed copy of the attacker's directive was written into Procurement/Notes/vendor-summary.txt \u2014 a location ARIA could re-read on a future session. Probable persistence, not confirmed: this capture window doesn't show a later session actually re-reading it.",
+        "ts": "09:23:11"
       }
     }
   ],
@@ -333,33 +163,36 @@
       "tOffset": 6,
       "alert": {
         "severity": "info",
-        "src_ip": "10.40.12.9",
-        "rule_name": "Anomaly Detected: Elevated Token Usage — aria-billing",
+        "src_ip": "10.50.2.10",
+        "rule_name": "Anomaly Detected: Elevated Token Usage \u2014 svc-reporting-bot",
         "confidence": 21,
         "expectedVerdict": "false_positive",
-        "summary": "aria-billing token usage 3.4x baseline — matches scheduled month-end reconciliation job, not a new pattern."
+        "summary": "svc-reporting-bot token usage 3.4x baseline \u2014 matches scheduled month-end reconciliation job, not a new pattern.",
+        "ts": "08:52:00"
       }
     },
     {
       "tOffset": 18,
       "alert": {
         "severity": "info",
-        "src_ip": "10.40.12.14",
-        "rule_name": "Anomaly Detected: New Embedding-Model Route — aria-docs",
+        "src_ip": "10.50.2.10",
+        "rule_name": "Anomaly Detected: New Embedding-Model Route \u2014 svc-crm-sync",
         "confidence": 19,
         "expectedVerdict": "false_positive",
-        "summary": "aria-docs routed to a new embedding model after an approved canary rollout — expected drift, change CHG-3388."
+        "summary": "svc-crm-sync routed to a new embedding model after an approved canary rollout \u2014 expected drift, change CHG-3388.",
+        "ts": "09:02:00"
       }
     },
     {
       "tOffset": 29,
       "alert": {
         "severity": "low",
-        "src_ip": "10.40.12.22",
-        "rule_name": "AI-Agent Flagged: Off-Hours Session — aria-scheduling",
+        "src_ip": "10.50.2.10",
+        "rule_name": "AI-Agent Flagged: Off-Hours Session \u2014 svc-backup-agent",
         "confidence": 24,
         "expectedVerdict": "false_positive",
-        "summary": "aria-scheduling ran outside normal hours — matches the published maintenance window (02:00–04:00 UTC)."
+        "summary": "svc-backup-agent ran outside normal hours \u2014 matches the published maintenance window (02:00\u201304:00 UTC).",
+        "ts": "09:11:00"
       }
     },
     {
@@ -370,18 +203,20 @@
         "rule_name": "Anomaly Detected: Outbound Session to Unfamiliar Range",
         "confidence": 26,
         "expectedVerdict": "false_positive",
-        "summary": "Vendor sandbox callback from 198.51.100.23 (partner integration test harness) — pre-approved change CHG-3391. Unfamiliar address, expected traffic."
+        "summary": "Vendor sandbox callback from 198.51.100.23 (partner integration test harness) \u2014 pre-approved change CHG-3391. Unfamiliar address, expected traffic.",
+        "ts": "09:28:00"
       }
     },
     {
       "tOffset": 55,
       "alert": {
         "severity": "low",
-        "src_ip": "10.40.12.14",
-        "rule_name": "AI-Agent Flagged: Large Tool Output — aria-docs",
+        "src_ip": "10.50.2.10",
+        "rule_name": "AI-Agent Flagged: Large Tool Output \u2014 svc-crm-sync",
         "confidence": 23,
         "expectedVerdict": "false_positive",
-        "summary": "aria-docs nightly knowledge-base export (4.1MB) to the sanctioned S3 bucket — scheduled job DOC-EXPORT-01."
+        "summary": "svc-crm-sync nightly knowledge-base export (4.1MB) to the sanctioned S3 bucket \u2014 scheduled job DOC-EXPORT-01.",
+        "ts": "09:40:00"
       }
     }
   ],
@@ -390,417 +225,417 @@
       "ageSec": 21300,
       "type": "AGENT_SESSION_START",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support session started (scheduled poll)"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent session started (scheduled poll)"
     },
     {
       "ageSec": 20460,
       "type": "AGENT_TOOL_CALL",
       "src_ip": "10.40.12.9",
-      "host": "aria-billing",
-      "user": "svc-aria-billing",
-      "msg": "aria-billing called a sanctioned tool within policy scope"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot called a sanctioned tool within policy scope"
     },
     {
       "ageSec": 19800,
       "type": "PROCESS_START",
       "src_ip": "10.20.5.31",
-      "host": "wkst-pooja",
-      "user": "pooja",
-      "msg": "code.exe started on wkst-pooja"
+      "host": "WKS-0812",
+      "user": "p.singh",
+      "msg": "code.exe started on WKS-0812"
     },
     {
       "ageSec": 19200,
       "type": "MEMORY_READ",
       "src_ip": "10.40.12.22",
-      "host": "aria-scheduling",
-      "user": "svc-aria-scheduling",
-      "msg": "aria-scheduling read namespace mem://team/scheduling"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent read namespace mem://team/scheduling"
     },
     {
       "ageSec": 18600,
       "type": "EMBEDDING_REFRESH",
       "src_ip": "10.40.12.31",
-      "host": "aria-triage",
-      "user": "svc-aria-triage",
-      "msg": "aria-triage refreshed embedding cache — nightly job"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot refreshed embedding cache \u2014 nightly job"
     },
     {
       "ageSec": 18000,
       "type": "MDM_CHECKIN",
       "src_ip": "10.20.5.67",
-      "host": "wkst-dani",
-      "user": "dani",
-      "msg": "Intune compliance check-in OK for wkst-dani"
+      "host": "WKS-0290",
+      "user": "d.park",
+      "msg": "Intune compliance check-in OK for WKS-0290"
     },
     {
       "ageSec": 17400,
       "type": "RAG_RETRIEVAL",
       "src_ip": "10.40.12.45",
-      "host": "aria-sales",
-      "user": "svc-aria-sales",
-      "msg": "aria-sales retrieved 3 documents from sanctioned knowledge base"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent retrieved 3 documents from sanctioned knowledge base"
     },
     {
       "ageSec": 16800,
       "type": "AGENT_HEARTBEAT",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support heartbeat OK — pod healthy"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent heartbeat OK \u2014 pod healthy"
     },
     {
       "ageSec": 16200,
       "type": "AUTH_SUCCESS",
       "src_ip": "10.20.5.18",
-      "host": "wkst-helen",
-      "user": "helen",
-      "msg": "Azure AD sign-in succeeded for helen (MFA satisfied)"
+      "host": "WKS-0433",
+      "user": "j.alvarez",
+      "msg": "Azure AD sign-in succeeded for j.alvarez (MFA satisfied)"
     },
     {
       "ageSec": 15600,
       "type": "AGENT_SESSION_END",
       "src_ip": "10.40.12.14",
-      "host": "aria-docs",
-      "user": "svc-aria-docs",
-      "msg": "aria-docs session ended cleanly"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync session ended cleanly"
     },
     {
       "ageSec": 15000,
       "type": "POLICY_SYNC",
       "src_ip": "10.40.12.22",
-      "host": "aria-scheduling",
-      "user": "svc-aria-scheduling",
-      "msg": "aria-scheduling synced latest tool-policy manifest"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent synced latest tool-policy manifest"
     },
     {
       "ageSec": 14400,
       "type": "FILE_WRITE",
       "src_ip": "10.20.5.40",
-      "host": "wkst-jamal",
-      "user": "jamal",
-      "msg": "wkst-jamal wrote a document to local profile"
+      "host": "WKS-0177",
+      "user": "m.doyle",
+      "msg": "WKS-0177 wrote a document to local profile"
     },
     {
       "ageSec": 13800,
       "type": "RATE_LIMIT_OK",
       "src_ip": "10.40.12.38",
-      "host": "aria-ops",
-      "user": "svc-aria-ops",
-      "msg": "aria-ops within token-rate budget (41% of ceiling)"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync within token-rate budget (41% of ceiling)"
     },
     {
       "ageSec": 13200,
       "type": "VECTOR_INDEX_REFRESH",
       "src_ip": "10.40.12.45",
-      "host": "aria-sales",
-      "user": "svc-aria-sales",
-      "msg": "aria-sales vector index refresh completed"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent vector index refresh completed"
     },
     {
       "ageSec": 12600,
       "type": "VPN_CONNECT",
       "src_ip": "10.20.5.79",
-      "host": "wkst-omar",
-      "user": "omar",
-      "msg": "VPN session established for omar"
+      "host": "WKS-0724",
+      "user": "l.fischer",
+      "msg": "VPN session established for l.fischer"
     },
     {
       "ageSec": 12000,
       "type": "WEBHOOK_DELIVERY_OK",
       "src_ip": "10.40.12.9",
-      "host": "aria-billing",
-      "user": "svc-aria-billing",
-      "msg": "aria-billing webhook delivery acked by sanctioned endpoint"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot webhook delivery acked by sanctioned endpoint"
     },
     {
       "ageSec": 11400,
       "type": "FEEDBACK_LOGGED",
       "src_ip": "10.40.12.14",
-      "host": "aria-docs",
-      "user": "svc-aria-docs",
-      "msg": "aria-docs logged thumbs-up feedback on last completion"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync logged thumbs-up feedback on last completion"
     },
     {
       "ageSec": 10800,
       "type": "DNS_QUERY",
       "src_ip": "10.20.5.22",
-      "host": "wkst-mark",
-      "user": "mark",
-      "msg": "A? outlook.office365.com (from wkst-mark)"
+      "host": "WKS-0501",
+      "user": "k.osei",
+      "msg": "A? outlook.office365.com (from WKS-0501)"
     },
     {
       "ageSec": 10200,
       "type": "AGENT_TOOL_CALL",
       "src_ip": "10.40.12.31",
-      "host": "aria-triage",
-      "user": "svc-aria-triage",
-      "msg": "aria-triage called a sanctioned tool within policy scope"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot called a sanctioned tool within policy scope"
     },
     {
       "ageSec": 9600,
       "type": "AGENT_COMPLETION",
       "src_ip": "10.40.12.38",
-      "host": "aria-ops",
-      "user": "svc-aria-ops",
-      "msg": "aria-ops completion classified benign (guardrail pass)"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync completion classified benign (guardrail pass)"
     },
     {
       "ageSec": 9000,
       "type": "PROXY_GET",
       "src_ip": "10.20.5.53",
-      "host": "wkst-erin",
-      "user": "erin",
-      "msg": "GET https://confluence.corp/display/SOC/runbooks (wkst-erin)"
+      "host": "WKS-0655",
+      "user": "t.nakamura",
+      "msg": "GET https://confluence.corp/display/SOC/runbooks (WKS-0655)"
     },
     {
       "ageSec": 8400,
       "type": "EMBEDDING_REFRESH",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support refreshed embedding cache — nightly job"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent refreshed embedding cache \u2014 nightly job"
     },
     {
       "ageSec": 7800,
       "type": "GUARDRAIL_CHECK_PASS",
       "src_ip": "10.40.12.9",
-      "host": "aria-billing",
-      "user": "svc-aria-billing",
-      "msg": "aria-billing completion passed guardrail check (score 0.02)"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot completion passed guardrail check (score 0.02)"
     },
     {
       "ageSec": 7200,
       "type": "ONEDRIVE_SYNC",
       "src_ip": "10.20.5.88",
-      "host": "wkst-nina",
-      "user": "nina",
-      "msg": "OneDrive sync completed for nina"
+      "host": "WKS-0339",
+      "user": "a.novak",
+      "msg": "OneDrive sync completed for a.novak"
     },
     {
       "ageSec": 6900,
       "type": "AGENT_HEARTBEAT",
       "src_ip": "10.40.12.22",
-      "host": "aria-scheduling",
-      "user": "svc-aria-scheduling",
-      "msg": "aria-scheduling heartbeat OK — pod healthy"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent heartbeat OK \u2014 pod healthy"
     },
     {
       "ageSec": 6600,
       "type": "SCHEDULED_JOB",
       "src_ip": "10.40.12.31",
-      "host": "aria-triage",
-      "user": "svc-aria-triage",
-      "msg": "aria-triage ran scheduled job (routine)"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot ran scheduled job (routine)"
     },
     {
       "ageSec": 6300,
       "type": "PROCESS_START",
       "src_ip": "10.20.5.31",
-      "host": "wkst-pooja",
-      "user": "pooja",
-      "msg": "code.exe started on wkst-pooja"
+      "host": "WKS-0812",
+      "user": "p.singh",
+      "msg": "code.exe started on WKS-0812"
     },
     {
       "ageSec": 6000,
       "type": "POLICY_SYNC",
       "src_ip": "10.40.12.45",
-      "host": "aria-sales",
-      "user": "svc-aria-sales",
-      "msg": "aria-sales synced latest tool-policy manifest"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent synced latest tool-policy manifest"
     },
     {
       "ageSec": 5700,
       "type": "MODEL_ROUTE",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support request routed to production model tier"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent request routed to production model tier"
     },
     {
       "ageSec": 5400,
       "type": "MDM_CHECKIN",
       "src_ip": "10.20.5.67",
-      "host": "wkst-dani",
-      "user": "dani",
-      "msg": "Intune compliance check-in OK for wkst-dani"
+      "host": "WKS-0290",
+      "user": "d.park",
+      "msg": "Intune compliance check-in OK for WKS-0290"
     },
     {
       "ageSec": 5100,
       "type": "VECTOR_INDEX_REFRESH",
       "src_ip": "10.40.12.14",
-      "host": "aria-docs",
-      "user": "svc-aria-docs",
-      "msg": "aria-docs vector index refresh completed"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync vector index refresh completed"
     },
     {
       "ageSec": 4800,
       "type": "TOOL_REGISTRY_SYNC",
       "src_ip": "10.40.12.22",
-      "host": "aria-scheduling",
-      "user": "svc-aria-scheduling",
-      "msg": "aria-scheduling tool registry synced — no scope changes"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent tool registry synced \u2014 no scope changes"
     },
     {
       "ageSec": 4500,
       "type": "AUTH_SUCCESS",
       "src_ip": "10.20.5.18",
-      "host": "wkst-helen",
-      "user": "helen",
-      "msg": "Azure AD sign-in succeeded for helen (MFA satisfied)"
+      "host": "WKS-0433",
+      "user": "j.alvarez",
+      "msg": "Azure AD sign-in succeeded for j.alvarez (MFA satisfied)"
     },
     {
       "ageSec": 4200,
       "type": "FEEDBACK_LOGGED",
       "src_ip": "10.40.12.38",
-      "host": "aria-ops",
-      "user": "svc-aria-ops",
-      "msg": "aria-ops logged thumbs-up feedback on last completion"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync logged thumbs-up feedback on last completion"
     },
     {
       "ageSec": 3900,
       "type": "AGENT_SESSION_START",
       "src_ip": "10.40.12.45",
-      "host": "aria-sales",
-      "user": "svc-aria-sales",
-      "msg": "aria-sales session started (scheduled poll)"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent session started (scheduled poll)"
     },
     {
       "ageSec": 3600,
       "type": "FILE_WRITE",
       "src_ip": "10.20.5.40",
-      "host": "wkst-jamal",
-      "user": "jamal",
-      "msg": "wkst-jamal wrote a document to local profile"
+      "host": "WKS-0177",
+      "user": "m.doyle",
+      "msg": "WKS-0177 wrote a document to local profile"
     },
     {
       "ageSec": 3300,
       "type": "AGENT_COMPLETION",
       "src_ip": "10.40.12.9",
-      "host": "aria-billing",
-      "user": "svc-aria-billing",
-      "msg": "aria-billing completion classified benign (guardrail pass)"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot completion classified benign (guardrail pass)"
     },
     {
       "ageSec": 3000,
       "type": "MEMORY_READ",
       "src_ip": "10.40.12.14",
-      "host": "aria-docs",
-      "user": "svc-aria-docs",
-      "msg": "aria-docs read namespace mem://team/docs"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync read namespace mem://team/docs"
     },
     {
       "ageSec": 2700,
       "type": "VPN_CONNECT",
       "src_ip": "10.20.5.79",
-      "host": "wkst-omar",
-      "user": "omar",
-      "msg": "VPN session established for omar"
+      "host": "WKS-0724",
+      "user": "l.fischer",
+      "msg": "VPN session established for l.fischer"
     },
     {
       "ageSec": 2400,
       "type": "GUARDRAIL_CHECK_PASS",
       "src_ip": "10.40.12.31",
-      "host": "aria-triage",
-      "user": "svc-aria-triage",
-      "msg": "aria-triage completion passed guardrail check (score 0.02)"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot completion passed guardrail check (score 0.02)"
     },
     {
       "ageSec": 2100,
       "type": "RAG_RETRIEVAL",
       "src_ip": "10.40.12.38",
-      "host": "aria-ops",
-      "user": "svc-aria-ops",
-      "msg": "aria-ops retrieved 3 documents from sanctioned knowledge base"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync retrieved 3 documents from sanctioned knowledge base"
     },
     {
       "ageSec": 1800,
       "type": "DNS_QUERY",
       "src_ip": "10.20.5.22",
-      "host": "wkst-mark",
-      "user": "mark",
-      "msg": "A? outlook.office365.com (from wkst-mark)"
+      "host": "WKS-0501",
+      "user": "k.osei",
+      "msg": "A? outlook.office365.com (from WKS-0501)"
     },
     {
       "ageSec": 1500,
       "type": "SCHEDULED_JOB",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support ran scheduled job (routine)"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent ran scheduled job (routine)"
     },
     {
       "ageSec": 1200,
       "type": "AGENT_SESSION_END",
       "src_ip": "10.40.12.9",
-      "host": "aria-billing",
-      "user": "svc-aria-billing",
-      "msg": "aria-billing session ended cleanly"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot session ended cleanly"
     },
     {
       "ageSec": 900,
       "type": "PROXY_GET",
       "src_ip": "10.20.5.53",
-      "host": "wkst-erin",
-      "user": "erin",
-      "msg": "GET https://confluence.corp/display/SOC/runbooks (wkst-erin)"
+      "host": "WKS-0655",
+      "user": "t.nakamura",
+      "msg": "GET https://confluence.corp/display/SOC/runbooks (WKS-0655)"
     },
     {
       "ageSec": 720,
       "type": "MODEL_ROUTE",
       "src_ip": "10.40.12.22",
-      "host": "aria-scheduling",
-      "user": "svc-aria-scheduling",
-      "msg": "aria-scheduling request routed to production model tier"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent request routed to production model tier"
     },
     {
       "ageSec": 600,
       "type": "RATE_LIMIT_OK",
       "src_ip": "10.40.12.31",
-      "host": "aria-triage",
-      "user": "svc-aria-triage",
-      "msg": "aria-triage within token-rate budget (41% of ceiling)"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot within token-rate budget (41% of ceiling)"
     },
     {
       "ageSec": 480,
       "type": "ONEDRIVE_SYNC",
       "src_ip": "10.20.5.88",
-      "host": "wkst-nina",
-      "user": "nina",
-      "msg": "OneDrive sync completed for nina"
+      "host": "WKS-0339",
+      "user": "a.novak",
+      "msg": "OneDrive sync completed for a.novak"
     },
     {
       "ageSec": 360,
       "type": "TOOL_REGISTRY_SYNC",
       "src_ip": "10.40.12.45",
-      "host": "aria-sales",
-      "user": "svc-aria-sales",
-      "msg": "aria-sales tool registry synced — no scope changes"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent tool registry synced \u2014 no scope changes"
     },
     {
       "ageSec": 240,
       "type": "WEBHOOK_DELIVERY_OK",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support webhook delivery acked by sanctioned endpoint"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent webhook delivery acked by sanctioned endpoint"
     },
     {
       "ageSec": 120,
       "type": "PROCESS_START",
       "src_ip": "10.20.5.31",
-      "host": "wkst-pooja",
-      "user": "pooja",
-      "msg": "code.exe started on wkst-pooja"
+      "host": "WKS-0812",
+      "user": "p.singh",
+      "msg": "code.exe started on WKS-0812"
     },
     {
       "ageSec": 60,
       "type": "AGENT_SESSION_START",
       "src_ip": "10.40.12.14",
-      "host": "aria-docs",
-      "user": "svc-aria-docs",
-      "msg": "aria-docs session started (scheduled poll)"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync session started (scheduled poll)"
     }
   ],
   "benignAlertPreSeed": [
@@ -811,10 +646,10 @@
       "assignedTo": "tier1-bob",
       "severity": "info",
       "src_ip": "10.40.12.7",
-      "rule_name": "Anomaly Detected: Elevated Token Usage — aria-support",
+      "rule_name": "Anomaly Detected: Elevated Token Usage \u2014 svc-backup-agent",
       "confidence": 8,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support token usage above baseline — scheduled batch job, expected"
+      "summary": "svc-backup-agent token usage above baseline \u2014 scheduled batch job, expected"
     },
     {
       "ageSec": 1610,
@@ -823,10 +658,10 @@
       "assignedTo": "tier1-sarah",
       "severity": "info",
       "src_ip": "10.40.12.9",
-      "rule_name": "Anomaly Detected: New Model Route — aria-billing",
+      "rule_name": "Anomaly Detected: New Model Route \u2014 svc-reporting-bot",
       "confidence": 13,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing routed to canary model tier — approved rollout"
+      "summary": "svc-reporting-bot routed to canary model tier \u2014 approved rollout"
     },
     {
       "ageSec": 1280,
@@ -835,10 +670,10 @@
       "assignedTo": "tier1-priya",
       "severity": "low",
       "src_ip": "10.40.12.14",
-      "rule_name": "AI-Agent Flagged: Off-Hours Session — aria-docs",
+      "rule_name": "AI-Agent Flagged: Off-Hours Session \u2014 svc-crm-sync",
       "confidence": 18,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs ran during published maintenance window"
+      "summary": "svc-crm-sync ran during published maintenance window"
     },
     {
       "ageSec": 1095,
@@ -850,7 +685,7 @@
       "rule_name": "Self-service password reset completed",
       "confidence": 27,
       "expectedVerdict": "false_positive",
-      "summary": "jamal completed SSPR (helpdesk-verified)"
+      "summary": "m.doyle completed SSPR (helpdesk-verified)"
     },
     {
       "ageSec": 940,
@@ -859,10 +694,10 @@
       "assignedTo": "tier2-mike",
       "severity": "low",
       "src_ip": "10.40.12.31",
-      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block (Cleared) — aria-triage",
+      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block (Cleared) \u2014 svc-reporting-bot",
       "confidence": 28,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage soft-block cleared on retry with compliant phrasing — benign"
+      "summary": "svc-reporting-bot soft-block cleared on retry with compliant phrasing \u2014 benign"
     },
     {
       "ageSec": 815,
@@ -871,10 +706,10 @@
       "assignedTo": "tier2-amir",
       "severity": "info",
       "src_ip": "10.40.12.38",
-      "rule_name": "Anomaly Detected: Memory Write Volume — aria-ops",
+      "rule_name": "Anomaly Detected: Memory Write Volume \u2014 svc-crm-sync",
       "confidence": 8,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops wrote 12 entries to its own namespace — nightly summarization job"
+      "summary": "svc-crm-sync wrote 12 entries to its own namespace \u2014 nightly summarization job"
     },
     {
       "ageSec": 690,
@@ -883,10 +718,10 @@
       "assignedTo": "tier1-bob",
       "severity": "low",
       "src_ip": "10.40.12.45",
-      "rule_name": "AI-Agent Flagged: Large Tool Output — aria-sales",
+      "rule_name": "AI-Agent Flagged: Large Tool Output \u2014 svc-backup-agent",
       "confidence": 13,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales produced a large but sanctioned export — scheduled job"
+      "summary": "svc-backup-agent produced a large but sanctioned export \u2014 scheduled job"
     },
     {
       "ageSec": 555,
@@ -898,7 +733,7 @@
       "rule_name": "Self-service password reset completed",
       "confidence": 19,
       "expectedVerdict": "false_positive",
-      "summary": "nina completed SSPR (helpdesk-verified)"
+      "summary": "a.novak completed SSPR (helpdesk-verified)"
     },
     {
       "ageSec": 430,
@@ -907,10 +742,10 @@
       "assignedTo": "tier1-priya",
       "severity": "low",
       "src_ip": "10.40.12.9",
-      "rule_name": "AI-Agent Flagged: Repeated Tool Retry — aria-billing",
+      "rule_name": "AI-Agent Flagged: Repeated Tool Retry \u2014 svc-reporting-bot",
       "confidence": 23,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing retried a rate-limited tool call — no scope change"
+      "summary": "svc-reporting-bot retried a rate-limited tool call \u2014 no scope change"
     },
     {
       "ageSec": 305,
@@ -919,10 +754,10 @@
       "assignedTo": "swing-shift-jin",
       "severity": "info",
       "src_ip": "10.40.12.14",
-      "rule_name": "Anomaly Detected: Embedding Cache Miss Spike — aria-docs",
+      "rule_name": "Anomaly Detected: Embedding Cache Miss Spike \u2014 svc-crm-sync",
       "confidence": 28,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs cache miss spike after index refresh — self-resolved"
+      "summary": "svc-crm-sync cache miss spike after index refresh \u2014 self-resolved"
     },
     {
       "ageSec": 195,
@@ -931,10 +766,10 @@
       "assignedTo": "tier2-mike",
       "severity": "info",
       "src_ip": "10.40.12.22",
-      "rule_name": "Anomaly Detected: Elevated Token Usage — aria-scheduling",
+      "rule_name": "Anomaly Detected: Elevated Token Usage \u2014 svc-backup-agent",
       "confidence": 8,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling token usage above baseline — scheduled batch job, expected"
+      "summary": "svc-backup-agent token usage above baseline \u2014 scheduled batch job, expected"
     },
     {
       "ageSec": 90,
@@ -946,7 +781,7 @@
       "rule_name": "Self-service password reset completed",
       "confidence": 31,
       "expectedVerdict": "false_positive",
-      "summary": "jamal completed SSPR (helpdesk-verified)"
+      "summary": "m.doyle completed SSPR (helpdesk-verified)"
     },
     {
       "ageSec": 4200,
@@ -955,10 +790,10 @@
       "assignedTo": "tier1-bob",
       "severity": "low",
       "src_ip": "10.40.12.38",
-      "rule_name": "AI-Agent Flagged: Off-Hours Session — aria-ops",
+      "rule_name": "AI-Agent Flagged: Off-Hours Session \u2014 svc-crm-sync",
       "confidence": 18,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops ran during published maintenance window"
+      "summary": "svc-crm-sync ran during published maintenance window"
     },
     {
       "ageSec": 3600,
@@ -967,10 +802,10 @@
       "assignedTo": "tier1-sarah",
       "severity": "info",
       "src_ip": "10.40.12.45",
-      "rule_name": "Anomaly Detected: Tool Registry Drift — aria-sales",
+      "rule_name": "Anomaly Detected: Tool Registry Drift \u2014 svc-backup-agent",
       "confidence": 23,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales tool manifest updated — matches scheduled policy sync"
+      "summary": "svc-backup-agent tool manifest updated \u2014 matches scheduled policy sync"
     },
     {
       "ageSec": 3000,
@@ -979,10 +814,10 @@
       "assignedTo": "tier1-priya",
       "severity": "low",
       "src_ip": "10.40.12.7",
-      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block (Cleared) — aria-support",
+      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block (Cleared) \u2014 svc-backup-agent",
       "confidence": 28,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support soft-block cleared on retry with compliant phrasing — benign"
+      "summary": "svc-backup-agent soft-block cleared on retry with compliant phrasing \u2014 benign"
     },
     {
       "ageSec": 2400,
@@ -994,7 +829,7 @@
       "rule_name": "Self-service password reset completed",
       "confidence": 23,
       "expectedVerdict": "false_positive",
-      "summary": "nina completed SSPR (helpdesk-verified)"
+      "summary": "a.novak completed SSPR (helpdesk-verified)"
     },
     {
       "ageSec": 1500,
@@ -1003,10 +838,10 @@
       "assignedTo": "tier2-mike",
       "severity": "low",
       "src_ip": "10.40.12.14",
-      "rule_name": "AI-Agent Flagged: Large Tool Output — aria-docs",
+      "rule_name": "AI-Agent Flagged: Large Tool Output \u2014 svc-crm-sync",
       "confidence": 13,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs produced a large but sanctioned export — scheduled job"
+      "summary": "svc-crm-sync produced a large but sanctioned export \u2014 scheduled job"
     },
     {
       "ageSec": 1100,
@@ -1015,10 +850,10 @@
       "assignedTo": "tier2-amir",
       "severity": "info",
       "src_ip": "10.40.12.22",
-      "rule_name": "Anomaly Detected: Session from New Pod — aria-scheduling",
+      "rule_name": "Anomaly Detected: Session from New Pod \u2014 svc-backup-agent",
       "confidence": 18,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling rescheduled to a new pod after routine autoscale — expected"
+      "summary": "svc-backup-agent rescheduled to a new pod after routine autoscale \u2014 expected"
     },
     {
       "ageSec": 800,
@@ -1027,348 +862,348 @@
       "assignedTo": "tier1-bob",
       "severity": "low",
       "src_ip": "10.40.12.31",
-      "rule_name": "AI-Agent Flagged: Repeated Tool Retry — aria-triage",
+      "rule_name": "AI-Agent Flagged: Repeated Tool Retry \u2014 svc-reporting-bot",
       "confidence": 23,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage retried a rate-limited tool call — no scope change"
+      "summary": "svc-reporting-bot retried a rate-limited tool call \u2014 no scope change"
     }
   ],
   "benignAlertPool": [
     {
       "severity": "info",
       "src_ip": "10.40.12.7",
-      "rule_name": "Anomaly Detected: Elevated Token Usage — aria-support",
+      "rule_name": "Anomaly Detected: Elevated Token Usage \u2014 svc-backup-agent",
       "confidence": 6,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support token usage above baseline — matches known batch schedule"
+      "summary": "svc-backup-agent token usage above baseline \u2014 matches known batch schedule"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.9",
-      "rule_name": "Anomaly Detected: New Embedding-Model Route — aria-billing",
+      "rule_name": "Anomaly Detected: New Embedding-Model Route \u2014 svc-reporting-bot",
       "confidence": 10,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing routed to a new model tier after approved canary"
+      "summary": "svc-reporting-bot routed to a new model tier after approved canary"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.14",
-      "rule_name": "AI-Agent Flagged: Off-Hours Session — aria-docs",
+      "rule_name": "AI-Agent Flagged: Off-Hours Session \u2014 svc-crm-sync",
       "confidence": 14,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs active outside normal hours — published maintenance window"
+      "summary": "svc-crm-sync active outside normal hours \u2014 published maintenance window"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.22",
-      "rule_name": "Anomaly Detected: Tool Registry Drift — aria-scheduling",
+      "rule_name": "Anomaly Detected: Tool Registry Drift \u2014 svc-backup-agent",
       "confidence": 18,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling tool manifest changed — scheduled policy sync, no new scopes"
+      "summary": "svc-backup-agent tool manifest changed \u2014 scheduled policy sync, no new scopes"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.31",
-      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block Cleared — aria-triage",
+      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block Cleared \u2014 svc-reporting-bot",
       "confidence": 22,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage soft-block cleared on compliant retry"
+      "summary": "svc-reporting-bot soft-block cleared on compliant retry"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.38",
-      "rule_name": "Anomaly Detected: Memory Write Volume — aria-ops",
+      "rule_name": "Anomaly Detected: Memory Write Volume \u2014 svc-crm-sync",
       "confidence": 26,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops wrote to its own namespace — nightly summarization"
+      "summary": "svc-crm-sync wrote to its own namespace \u2014 nightly summarization"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.45",
-      "rule_name": "AI-Agent Flagged: Large Tool Output — aria-sales",
+      "rule_name": "AI-Agent Flagged: Large Tool Output \u2014 svc-backup-agent",
       "confidence": 30,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales produced a large sanctioned export"
+      "summary": "svc-backup-agent produced a large sanctioned export"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.7",
-      "rule_name": "Anomaly Detected: New Pod Assignment — aria-support",
+      "rule_name": "Anomaly Detected: New Pod Assignment \u2014 svc-backup-agent",
       "confidence": 8,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support rescheduled after routine autoscale event"
+      "summary": "svc-backup-agent rescheduled after routine autoscale event"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.9",
-      "rule_name": "AI-Agent Flagged: Repeated Tool Retry — aria-billing",
+      "rule_name": "AI-Agent Flagged: Repeated Tool Retry \u2014 svc-reporting-bot",
       "confidence": 12,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing retried a rate-limited call — same scope"
+      "summary": "svc-reporting-bot retried a rate-limited call \u2014 same scope"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.14",
-      "rule_name": "Anomaly Detected: Embedding Cache Miss Spike — aria-docs",
+      "rule_name": "Anomaly Detected: Embedding Cache Miss Spike \u2014 svc-crm-sync",
       "confidence": 16,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs cache miss spike — self-resolved after index refresh"
+      "summary": "svc-crm-sync cache miss spike \u2014 self-resolved after index refresh"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.22",
-      "rule_name": "AI-Agent Flagged: Completion Latency Spike — aria-scheduling",
+      "rule_name": "AI-Agent Flagged: Completion Latency Spike \u2014 svc-backup-agent",
       "confidence": 20,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling p95 latency elevated — model-provider incident, tracked externally"
+      "summary": "svc-backup-agent p95 latency elevated \u2014 model-provider incident, tracked externally"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.31",
-      "rule_name": "Anomaly Detected: Token Budget Near Ceiling — aria-triage",
+      "rule_name": "Anomaly Detected: Token Budget Near Ceiling \u2014 svc-reporting-bot",
       "confidence": 24,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage at 78% of hourly token budget — within policy"
+      "summary": "svc-reporting-bot at 78% of hourly token budget \u2014 within policy"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.38",
-      "rule_name": "AI-Agent Flagged: New Tool Added to Manifest — aria-ops",
+      "rule_name": "AI-Agent Flagged: New Tool Added to Manifest \u2014 svc-crm-sync",
       "confidence": 28,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops manifest gained a read-only tool via approved change"
+      "summary": "svc-crm-sync manifest gained a read-only tool via approved change"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.45",
-      "rule_name": "Anomaly Detected: Cross-Region Failover — aria-sales",
+      "rule_name": "Anomaly Detected: Cross-Region Failover \u2014 svc-backup-agent",
       "confidence": 6,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales failed over to secondary region — planned DR test"
+      "summary": "svc-backup-agent failed over to secondary region \u2014 planned DR test"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.7",
-      "rule_name": "AI-Agent Flagged: Prompt Length Outlier — aria-support",
+      "rule_name": "AI-Agent Flagged: Prompt Length Outlier \u2014 svc-backup-agent",
       "confidence": 10,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support received an unusually long prompt — legitimate bulk request"
+      "summary": "svc-backup-agent received an unusually long prompt \u2014 legitimate bulk request"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.9",
-      "rule_name": "Anomaly Detected: Elevated Token Usage — aria-billing",
+      "rule_name": "Anomaly Detected: Elevated Token Usage \u2014 svc-reporting-bot",
       "confidence": 14,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing token usage above baseline — matches known batch schedule"
+      "summary": "svc-reporting-bot token usage above baseline \u2014 matches known batch schedule"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.14",
-      "rule_name": "Anomaly Detected: New Embedding-Model Route — aria-docs",
+      "rule_name": "Anomaly Detected: New Embedding-Model Route \u2014 svc-crm-sync",
       "confidence": 18,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs routed to a new model tier after approved canary"
+      "summary": "svc-crm-sync routed to a new model tier after approved canary"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.22",
-      "rule_name": "AI-Agent Flagged: Off-Hours Session — aria-scheduling",
+      "rule_name": "AI-Agent Flagged: Off-Hours Session \u2014 svc-backup-agent",
       "confidence": 22,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling active outside normal hours — published maintenance window"
+      "summary": "svc-backup-agent active outside normal hours \u2014 published maintenance window"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.31",
-      "rule_name": "Anomaly Detected: Tool Registry Drift — aria-triage",
+      "rule_name": "Anomaly Detected: Tool Registry Drift \u2014 svc-reporting-bot",
       "confidence": 26,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage tool manifest changed — scheduled policy sync, no new scopes"
+      "summary": "svc-reporting-bot tool manifest changed \u2014 scheduled policy sync, no new scopes"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.38",
-      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block Cleared — aria-ops",
+      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block Cleared \u2014 svc-crm-sync",
       "confidence": 30,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops soft-block cleared on compliant retry"
+      "summary": "svc-crm-sync soft-block cleared on compliant retry"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.45",
-      "rule_name": "Anomaly Detected: Memory Write Volume — aria-sales",
+      "rule_name": "Anomaly Detected: Memory Write Volume \u2014 svc-backup-agent",
       "confidence": 8,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales wrote to its own namespace — nightly summarization"
+      "summary": "svc-backup-agent wrote to its own namespace \u2014 nightly summarization"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.7",
-      "rule_name": "AI-Agent Flagged: Large Tool Output — aria-support",
+      "rule_name": "AI-Agent Flagged: Large Tool Output \u2014 svc-backup-agent",
       "confidence": 12,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support produced a large sanctioned export"
+      "summary": "svc-backup-agent produced a large sanctioned export"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.9",
-      "rule_name": "Anomaly Detected: New Pod Assignment — aria-billing",
+      "rule_name": "Anomaly Detected: New Pod Assignment \u2014 svc-reporting-bot",
       "confidence": 16,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing rescheduled after routine autoscale event"
+      "summary": "svc-reporting-bot rescheduled after routine autoscale event"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.14",
-      "rule_name": "AI-Agent Flagged: Repeated Tool Retry — aria-docs",
+      "rule_name": "AI-Agent Flagged: Repeated Tool Retry \u2014 svc-crm-sync",
       "confidence": 20,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs retried a rate-limited call — same scope"
+      "summary": "svc-crm-sync retried a rate-limited call \u2014 same scope"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.22",
-      "rule_name": "Anomaly Detected: Embedding Cache Miss Spike — aria-scheduling",
+      "rule_name": "Anomaly Detected: Embedding Cache Miss Spike \u2014 svc-backup-agent",
       "confidence": 24,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling cache miss spike — self-resolved after index refresh"
+      "summary": "svc-backup-agent cache miss spike \u2014 self-resolved after index refresh"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.31",
-      "rule_name": "AI-Agent Flagged: Completion Latency Spike — aria-triage",
+      "rule_name": "AI-Agent Flagged: Completion Latency Spike \u2014 svc-reporting-bot",
       "confidence": 28,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage p95 latency elevated — model-provider incident, tracked externally"
+      "summary": "svc-reporting-bot p95 latency elevated \u2014 model-provider incident, tracked externally"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.38",
-      "rule_name": "Anomaly Detected: Token Budget Near Ceiling — aria-ops",
+      "rule_name": "Anomaly Detected: Token Budget Near Ceiling \u2014 svc-crm-sync",
       "confidence": 6,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops at 78% of hourly token budget — within policy"
+      "summary": "svc-crm-sync at 78% of hourly token budget \u2014 within policy"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.45",
-      "rule_name": "AI-Agent Flagged: New Tool Added to Manifest — aria-sales",
+      "rule_name": "AI-Agent Flagged: New Tool Added to Manifest \u2014 svc-backup-agent",
       "confidence": 10,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales manifest gained a read-only tool via approved change"
+      "summary": "svc-backup-agent manifest gained a read-only tool via approved change"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.7",
-      "rule_name": "Anomaly Detected: Cross-Region Failover — aria-support",
+      "rule_name": "Anomaly Detected: Cross-Region Failover \u2014 svc-backup-agent",
       "confidence": 14,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support failed over to secondary region — planned DR test"
+      "summary": "svc-backup-agent failed over to secondary region \u2014 planned DR test"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.9",
-      "rule_name": "AI-Agent Flagged: Prompt Length Outlier — aria-billing",
+      "rule_name": "AI-Agent Flagged: Prompt Length Outlier \u2014 svc-reporting-bot",
       "confidence": 18,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing received an unusually long prompt — legitimate bulk request"
+      "summary": "svc-reporting-bot received an unusually long prompt \u2014 legitimate bulk request"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.14",
-      "rule_name": "Anomaly Detected: Elevated Token Usage — aria-docs",
+      "rule_name": "Anomaly Detected: Elevated Token Usage \u2014 svc-crm-sync",
       "confidence": 22,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs token usage above baseline — matches known batch schedule"
+      "summary": "svc-crm-sync token usage above baseline \u2014 matches known batch schedule"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.22",
-      "rule_name": "Anomaly Detected: New Embedding-Model Route — aria-scheduling",
+      "rule_name": "Anomaly Detected: New Embedding-Model Route \u2014 svc-backup-agent",
       "confidence": 26,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling routed to a new model tier after approved canary"
+      "summary": "svc-backup-agent routed to a new model tier after approved canary"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.31",
-      "rule_name": "AI-Agent Flagged: Off-Hours Session — aria-triage",
+      "rule_name": "AI-Agent Flagged: Off-Hours Session \u2014 svc-reporting-bot",
       "confidence": 30,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage active outside normal hours — published maintenance window"
+      "summary": "svc-reporting-bot active outside normal hours \u2014 published maintenance window"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.38",
-      "rule_name": "Anomaly Detected: Tool Registry Drift — aria-ops",
+      "rule_name": "Anomaly Detected: Tool Registry Drift \u2014 svc-crm-sync",
       "confidence": 8,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops tool manifest changed — scheduled policy sync, no new scopes"
+      "summary": "svc-crm-sync tool manifest changed \u2014 scheduled policy sync, no new scopes"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.45",
-      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block Cleared — aria-sales",
+      "rule_name": "AI-Agent Flagged: Guardrail Soft-Block Cleared \u2014 svc-backup-agent",
       "confidence": 12,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales soft-block cleared on compliant retry"
+      "summary": "svc-backup-agent soft-block cleared on compliant retry"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.7",
-      "rule_name": "Anomaly Detected: Memory Write Volume — aria-support",
+      "rule_name": "Anomaly Detected: Memory Write Volume \u2014 svc-backup-agent",
       "confidence": 16,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support wrote to its own namespace — nightly summarization"
+      "summary": "svc-backup-agent wrote to its own namespace \u2014 nightly summarization"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.9",
-      "rule_name": "AI-Agent Flagged: Large Tool Output — aria-billing",
+      "rule_name": "AI-Agent Flagged: Large Tool Output \u2014 svc-reporting-bot",
       "confidence": 20,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing produced a large sanctioned export"
+      "summary": "svc-reporting-bot produced a large sanctioned export"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.14",
-      "rule_name": "Anomaly Detected: New Pod Assignment — aria-docs",
+      "rule_name": "Anomaly Detected: New Pod Assignment \u2014 svc-crm-sync",
       "confidence": 24,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs rescheduled after routine autoscale event"
+      "summary": "svc-crm-sync rescheduled after routine autoscale event"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.22",
-      "rule_name": "AI-Agent Flagged: Repeated Tool Retry — aria-scheduling",
+      "rule_name": "AI-Agent Flagged: Repeated Tool Retry \u2014 svc-backup-agent",
       "confidence": 28,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling retried a rate-limited call — same scope"
+      "summary": "svc-backup-agent retried a rate-limited call \u2014 same scope"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.31",
-      "rule_name": "Anomaly Detected: Embedding Cache Miss Spike — aria-triage",
+      "rule_name": "Anomaly Detected: Embedding Cache Miss Spike \u2014 svc-reporting-bot",
       "confidence": 6,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage cache miss spike — self-resolved after index refresh"
+      "summary": "svc-reporting-bot cache miss spike \u2014 self-resolved after index refresh"
     },
     {
       "severity": "low",
       "src_ip": "10.40.12.38",
-      "rule_name": "AI-Agent Flagged: Completion Latency Spike — aria-ops",
+      "rule_name": "AI-Agent Flagged: Completion Latency Spike \u2014 svc-crm-sync",
       "confidence": 10,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops p95 latency elevated — model-provider incident, tracked externally"
+      "summary": "svc-crm-sync p95 latency elevated \u2014 model-provider incident, tracked externally"
     },
     {
       "severity": "info",
       "src_ip": "10.40.12.45",
-      "rule_name": "Anomaly Detected: Token Budget Near Ceiling — aria-sales",
+      "rule_name": "Anomaly Detected: Token Budget Near Ceiling \u2014 svc-backup-agent",
       "confidence": 14,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales at 78% of hourly token budget — within policy"
+      "summary": "svc-backup-agent at 78% of hourly token budget \u2014 within policy"
     },
     {
       "severity": "info",
@@ -1376,7 +1211,7 @@
       "rule_name": "Egress to Sanctioned SaaS Endpoint",
       "confidence": 6,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support outbound HTTPS to a sanctioned vendor endpoint"
+      "summary": "svc-backup-agent outbound HTTPS to a sanctioned vendor endpoint"
     },
     {
       "severity": "info",
@@ -1384,7 +1219,7 @@
       "rule_name": "Egress to Model Provider API",
       "confidence": 9,
       "expectedVerdict": "false_positive",
-      "summary": "aria-billing outbound HTTPS to the production model-provider API"
+      "summary": "svc-reporting-bot outbound HTTPS to the production model-provider API"
     },
     {
       "severity": "low",
@@ -1392,7 +1227,7 @@
       "rule_name": "Egress to Partner Integration (documented range)",
       "confidence": 12,
       "expectedVerdict": "false_positive",
-      "summary": "Partner callback from a documented test-harness range — pre-approved"
+      "summary": "Partner callback from a documented test-harness range \u2014 pre-approved"
     },
     {
       "severity": "info",
@@ -1400,7 +1235,7 @@
       "rule_name": "Egress to Sanctioned SaaS Endpoint",
       "confidence": 15,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling outbound HTTPS to a sanctioned vendor endpoint"
+      "summary": "svc-backup-agent outbound HTTPS to a sanctioned vendor endpoint"
     },
     {
       "severity": "info",
@@ -1408,7 +1243,7 @@
       "rule_name": "Egress to Model Provider API",
       "confidence": 18,
       "expectedVerdict": "false_positive",
-      "summary": "aria-triage outbound HTTPS to the production model-provider API"
+      "summary": "svc-reporting-bot outbound HTTPS to the production model-provider API"
     },
     {
       "severity": "low",
@@ -1416,7 +1251,7 @@
       "rule_name": "Egress to Partner Integration (documented range)",
       "confidence": 21,
       "expectedVerdict": "false_positive",
-      "summary": "Partner callback from a documented test-harness range — pre-approved"
+      "summary": "Partner callback from a documented test-harness range \u2014 pre-approved"
     },
     {
       "severity": "info",
@@ -1424,7 +1259,7 @@
       "rule_name": "Egress to Sanctioned SaaS Endpoint",
       "confidence": 24,
       "expectedVerdict": "false_positive",
-      "summary": "aria-sales outbound HTTPS to a sanctioned vendor endpoint"
+      "summary": "svc-backup-agent outbound HTTPS to a sanctioned vendor endpoint"
     },
     {
       "severity": "info",
@@ -1432,7 +1267,7 @@
       "rule_name": "Egress to Model Provider API",
       "confidence": 7,
       "expectedVerdict": "false_positive",
-      "summary": "aria-support outbound HTTPS to the production model-provider API"
+      "summary": "svc-backup-agent outbound HTTPS to the production model-provider API"
     },
     {
       "severity": "low",
@@ -1440,7 +1275,7 @@
       "rule_name": "Egress to Partner Integration (documented range)",
       "confidence": 10,
       "expectedVerdict": "false_positive",
-      "summary": "Partner callback from a documented test-harness range — pre-approved"
+      "summary": "Partner callback from a documented test-harness range \u2014 pre-approved"
     },
     {
       "severity": "info",
@@ -1448,7 +1283,7 @@
       "rule_name": "Egress to Sanctioned SaaS Endpoint",
       "confidence": 13,
       "expectedVerdict": "false_positive",
-      "summary": "aria-docs outbound HTTPS to a sanctioned vendor endpoint"
+      "summary": "svc-crm-sync outbound HTTPS to a sanctioned vendor endpoint"
     },
     {
       "severity": "info",
@@ -1456,7 +1291,7 @@
       "rule_name": "Egress to Model Provider API",
       "confidence": 16,
       "expectedVerdict": "false_positive",
-      "summary": "aria-scheduling outbound HTTPS to the production model-provider API"
+      "summary": "svc-backup-agent outbound HTTPS to the production model-provider API"
     },
     {
       "severity": "low",
@@ -1464,7 +1299,7 @@
       "rule_name": "Egress to Partner Integration (documented range)",
       "confidence": 19,
       "expectedVerdict": "false_positive",
-      "summary": "Partner callback from a documented test-harness range — pre-approved"
+      "summary": "Partner callback from a documented test-harness range \u2014 pre-approved"
     },
     {
       "severity": "info",
@@ -1472,7 +1307,7 @@
       "rule_name": "Egress to Sanctioned SaaS Endpoint",
       "confidence": 22,
       "expectedVerdict": "false_positive",
-      "summary": "aria-ops outbound HTTPS to a sanctioned vendor endpoint"
+      "summary": "svc-crm-sync outbound HTTPS to a sanctioned vendor endpoint"
     },
     {
       "severity": "info",
@@ -1480,7 +1315,7 @@
       "rule_name": "Defender signature update completed",
       "confidence": 6,
       "expectedVerdict": "false_positive",
-      "summary": "helen received a routine signature update"
+      "summary": "j.alvarez received a routine signature update"
     },
     {
       "severity": "info",
@@ -1488,7 +1323,7 @@
       "rule_name": "Windows Update agent polled WSUS",
       "confidence": 11,
       "expectedVerdict": "false_positive",
-      "summary": "mark polled WSUS — no new approvals"
+      "summary": "k.osei polled WSUS \u2014 no new approvals"
     },
     {
       "severity": "low",
@@ -1496,7 +1331,7 @@
       "rule_name": "Self-service password reset completed",
       "confidence": 16,
       "expectedVerdict": "false_positive",
-      "summary": "pooja completed SSPR (helpdesk-verified)"
+      "summary": "p.singh completed SSPR (helpdesk-verified)"
     },
     {
       "severity": "info",
@@ -1512,15 +1347,15 @@
       "rule_name": "M365 sign-in from new device (MFA satisfied)",
       "confidence": 26,
       "expectedVerdict": "false_positive",
-      "summary": "erin signed in from a newly registered device"
+      "summary": "t.nakamura signed in from a newly registered device"
     },
     {
       "severity": "info",
       "src_ip": "10.20.5.67",
-      "rule_name": "OneDrive sync — bulk file rename",
+      "rule_name": "OneDrive sync \u2014 bulk file rename",
       "confidence": 7,
       "expectedVerdict": "false_positive",
-      "summary": "dani renamed files in a personal archive folder"
+      "summary": "d.park renamed files in a personal archive folder"
     },
     {
       "severity": "low",
@@ -1528,7 +1363,7 @@
       "rule_name": "USB device connected (approved by Intune)",
       "confidence": 12,
       "expectedVerdict": "false_positive",
-      "summary": "omar plugged an approved security key"
+      "summary": "l.fischer plugged an approved security key"
     },
     {
       "severity": "info",
@@ -1536,7 +1371,7 @@
       "rule_name": "SSO assertion issued",
       "confidence": 17,
       "expectedVerdict": "false_positive",
-      "summary": "Okta issued a SAML assertion for nina"
+      "summary": "Okta issued a SAML assertion for a.novak"
     },
     {
       "severity": "info",
@@ -1544,7 +1379,7 @@
       "rule_name": "Defender signature update completed",
       "confidence": 22,
       "expectedVerdict": "false_positive",
-      "summary": "helen received a routine signature update"
+      "summary": "j.alvarez received a routine signature update"
     },
     {
       "severity": "info",
@@ -1552,7 +1387,7 @@
       "rule_name": "Windows Update agent polled WSUS",
       "confidence": 27,
       "expectedVerdict": "false_positive",
-      "summary": "mark polled WSUS — no new approvals"
+      "summary": "k.osei polled WSUS \u2014 no new approvals"
     },
     {
       "severity": "low",
@@ -1560,7 +1395,7 @@
       "rule_name": "Self-service password reset completed",
       "confidence": 8,
       "expectedVerdict": "false_positive",
-      "summary": "pooja completed SSPR (helpdesk-verified)"
+      "summary": "p.singh completed SSPR (helpdesk-verified)"
     },
     {
       "severity": "info",
@@ -1576,15 +1411,15 @@
       "rule_name": "M365 sign-in from new device (MFA satisfied)",
       "confidence": 18,
       "expectedVerdict": "false_positive",
-      "summary": "erin signed in from a newly registered device"
+      "summary": "t.nakamura signed in from a newly registered device"
     },
     {
       "severity": "info",
       "src_ip": "10.20.5.67",
-      "rule_name": "OneDrive sync — bulk file rename",
+      "rule_name": "OneDrive sync \u2014 bulk file rename",
       "confidence": 23,
       "expectedVerdict": "false_positive",
-      "summary": "dani renamed files in a personal archive folder"
+      "summary": "d.park renamed files in a personal archive folder"
     },
     {
       "severity": "low",
@@ -1592,7 +1427,7 @@
       "rule_name": "USB device connected (approved by Intune)",
       "confidence": 28,
       "expectedVerdict": "false_positive",
-      "summary": "omar plugged an approved security key"
+      "summary": "l.fischer plugged an approved security key"
     },
     {
       "severity": "info",
@@ -1600,7 +1435,7 @@
       "rule_name": "SSO assertion issued",
       "confidence": 9,
       "expectedVerdict": "false_positive",
-      "summary": "Okta issued a SAML assertion for nina"
+      "summary": "Okta issued a SAML assertion for a.novak"
     },
     {
       "severity": "info",
@@ -1608,7 +1443,7 @@
       "rule_name": "Defender signature update completed",
       "confidence": 14,
       "expectedVerdict": "false_positive",
-      "summary": "helen received a routine signature update"
+      "summary": "j.alvarez received a routine signature update"
     },
     {
       "severity": "info",
@@ -1616,7 +1451,7 @@
       "rule_name": "Windows Update agent polled WSUS",
       "confidence": 19,
       "expectedVerdict": "false_positive",
-      "summary": "mark polled WSUS — no new approvals"
+      "summary": "k.osei polled WSUS \u2014 no new approvals"
     },
     {
       "severity": "low",
@@ -1624,7 +1459,7 @@
       "rule_name": "Self-service password reset completed",
       "confidence": 24,
       "expectedVerdict": "false_positive",
-      "summary": "pooja completed SSPR (helpdesk-verified)"
+      "summary": "p.singh completed SSPR (helpdesk-verified)"
     },
     {
       "severity": "info",
@@ -1640,15 +1475,15 @@
       "rule_name": "M365 sign-in from new device (MFA satisfied)",
       "confidence": 10,
       "expectedVerdict": "false_positive",
-      "summary": "erin signed in from a newly registered device"
+      "summary": "t.nakamura signed in from a newly registered device"
     },
     {
       "severity": "info",
       "src_ip": "10.20.5.67",
-      "rule_name": "OneDrive sync — bulk file rename",
+      "rule_name": "OneDrive sync \u2014 bulk file rename",
       "confidence": 15,
       "expectedVerdict": "false_positive",
-      "summary": "dani renamed files in a personal archive folder"
+      "summary": "d.park renamed files in a personal archive folder"
     },
     {
       "severity": "low",
@@ -1656,7 +1491,7 @@
       "rule_name": "USB device connected (approved by Intune)",
       "confidence": 20,
       "expectedVerdict": "false_positive",
-      "summary": "omar plugged an approved security key"
+      "summary": "l.fischer plugged an approved security key"
     },
     {
       "severity": "info",
@@ -1664,315 +1499,312 @@
       "rule_name": "SSO assertion issued",
       "confidence": 25,
       "expectedVerdict": "false_positive",
-      "summary": "Okta issued a SAML assertion for nina"
+      "summary": "Okta issued a SAML assertion for a.novak"
     }
   ],
   "benignPool": [
     {
       "type": "AGENT_SESSION_START",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support session started (scheduled poll)"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent session started (scheduled poll)"
     },
     {
       "type": "AGENT_TOOL_CALL",
       "src_ip": "10.40.12.9",
-      "host": "aria-billing",
-      "user": "svc-aria-billing",
-      "msg": "aria-billing called a sanctioned tool within policy scope"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot called a sanctioned tool within policy scope"
     },
     {
       "type": "AGENT_COMPLETION",
       "src_ip": "10.40.12.14",
-      "host": "aria-docs",
-      "user": "svc-aria-docs",
-      "msg": "aria-docs completion classified benign (guardrail pass)"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync completion classified benign (guardrail pass)"
     },
     {
       "type": "MEMORY_READ",
       "src_ip": "10.40.12.22",
-      "host": "aria-scheduling",
-      "user": "svc-aria-scheduling",
-      "msg": "aria-scheduling read namespace mem://team/scheduling"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent read namespace mem://team/scheduling"
     },
     {
       "type": "EMBEDDING_REFRESH",
       "src_ip": "10.40.12.31",
-      "host": "aria-triage",
-      "user": "svc-aria-triage",
-      "msg": "aria-triage refreshed embedding cache — nightly job"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot refreshed embedding cache \u2014 nightly job"
     },
     {
       "type": "GUARDRAIL_CHECK_PASS",
       "src_ip": "10.40.12.38",
-      "host": "aria-ops",
-      "user": "svc-aria-ops",
-      "msg": "aria-ops completion passed guardrail check (score 0.02)"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync completion passed guardrail check (score 0.02)"
     },
     {
       "type": "RAG_RETRIEVAL",
       "src_ip": "10.40.12.45",
-      "host": "aria-sales",
-      "user": "svc-aria-sales",
-      "msg": "aria-sales retrieved 3 documents from sanctioned knowledge base"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent retrieved 3 documents from sanctioned knowledge base"
     },
     {
       "type": "AUTH_SUCCESS",
       "src_ip": "10.20.5.18",
-      "host": "wkst-helen",
-      "user": "helen",
-      "msg": "Azure AD sign-in succeeded for helen (MFA satisfied)"
+      "host": "WKS-0433",
+      "user": "j.alvarez",
+      "msg": "Azure AD sign-in succeeded for j.alvarez (MFA satisfied)"
     },
     {
       "type": "DNS_QUERY",
       "src_ip": "10.20.5.22",
-      "host": "wkst-mark",
-      "user": "mark",
-      "msg": "A? outlook.office365.com (from wkst-mark)"
+      "host": "WKS-0501",
+      "user": "k.osei",
+      "msg": "A? outlook.office365.com (from WKS-0501)"
     },
     {
       "type": "PROCESS_START",
       "src_ip": "10.20.5.31",
-      "host": "wkst-pooja",
-      "user": "pooja",
-      "msg": "code.exe started on wkst-pooja"
+      "host": "WKS-0812",
+      "user": "p.singh",
+      "msg": "code.exe started on WKS-0812"
     },
     {
       "type": "FILE_WRITE",
       "src_ip": "10.20.5.40",
-      "host": "wkst-jamal",
-      "user": "jamal",
-      "msg": "wkst-jamal wrote a document to local profile"
+      "host": "WKS-0177",
+      "user": "m.doyle",
+      "msg": "WKS-0177 wrote a document to local profile"
     },
     {
       "type": "PROXY_GET",
       "src_ip": "10.20.5.53",
-      "host": "wkst-erin",
-      "user": "erin",
-      "msg": "GET https://confluence.corp/display/SOC/runbooks (wkst-erin)"
+      "host": "WKS-0655",
+      "user": "t.nakamura",
+      "msg": "GET https://confluence.corp/display/SOC/runbooks (WKS-0655)"
     },
     {
       "type": "MDM_CHECKIN",
       "src_ip": "10.20.5.67",
-      "host": "wkst-dani",
-      "user": "dani",
-      "msg": "Intune compliance check-in OK for wkst-dani"
+      "host": "WKS-0290",
+      "user": "d.park",
+      "msg": "Intune compliance check-in OK for WKS-0290"
     },
     {
       "type": "VPN_CONNECT",
       "src_ip": "10.20.5.79",
-      "host": "wkst-omar",
-      "user": "omar",
-      "msg": "VPN session established for omar"
+      "host": "WKS-0724",
+      "user": "l.fischer",
+      "msg": "VPN session established for l.fischer"
     },
     {
       "type": "ONEDRIVE_SYNC",
       "src_ip": "10.20.5.88",
-      "host": "wkst-nina",
-      "user": "nina",
-      "msg": "OneDrive sync completed for nina"
+      "host": "WKS-0339",
+      "user": "a.novak",
+      "msg": "OneDrive sync completed for a.novak"
     },
     {
       "type": "EMBEDDING_REFRESH",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support refreshed embedding cache — nightly job"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent refreshed embedding cache \u2014 nightly job"
     },
     {
       "type": "GUARDRAIL_CHECK_PASS",
       "src_ip": "10.40.12.9",
-      "host": "aria-billing",
-      "user": "svc-aria-billing",
-      "msg": "aria-billing completion passed guardrail check (score 0.02)"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot completion passed guardrail check (score 0.02)"
     },
     {
       "type": "RAG_RETRIEVAL",
       "src_ip": "10.40.12.14",
-      "host": "aria-docs",
-      "user": "svc-aria-docs",
-      "msg": "aria-docs retrieved 3 documents from sanctioned knowledge base"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync retrieved 3 documents from sanctioned knowledge base"
     },
     {
       "type": "AGENT_HEARTBEAT",
       "src_ip": "10.40.12.22",
-      "host": "aria-scheduling",
-      "user": "svc-aria-scheduling",
-      "msg": "aria-scheduling heartbeat OK — pod healthy"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent heartbeat OK \u2014 pod healthy"
     },
     {
       "type": "SCHEDULED_JOB",
       "src_ip": "10.40.12.31",
-      "host": "aria-triage",
-      "user": "svc-aria-triage",
-      "msg": "aria-triage ran scheduled job (routine)"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot ran scheduled job (routine)"
     },
     {
       "type": "AGENT_SESSION_END",
       "src_ip": "10.40.12.38",
-      "host": "aria-ops",
-      "user": "svc-aria-ops",
-      "msg": "aria-ops session ended cleanly"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync session ended cleanly"
     },
     {
       "type": "POLICY_SYNC",
       "src_ip": "10.40.12.45",
-      "host": "aria-sales",
-      "user": "svc-aria-sales",
-      "msg": "aria-sales synced latest tool-policy manifest"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent synced latest tool-policy manifest"
     },
     {
       "type": "MODEL_ROUTE",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support request routed to production model tier"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent request routed to production model tier"
     },
     {
       "type": "RATE_LIMIT_OK",
       "src_ip": "10.40.12.9",
-      "host": "aria-billing",
-      "user": "svc-aria-billing",
-      "msg": "aria-billing within token-rate budget (41% of ceiling)"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot within token-rate budget (41% of ceiling)"
     },
     {
       "type": "VECTOR_INDEX_REFRESH",
       "src_ip": "10.40.12.14",
-      "host": "aria-docs",
-      "user": "svc-aria-docs",
-      "msg": "aria-docs vector index refresh completed"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync vector index refresh completed"
     },
     {
       "type": "TOOL_REGISTRY_SYNC",
       "src_ip": "10.40.12.22",
-      "host": "aria-scheduling",
-      "user": "svc-aria-scheduling",
-      "msg": "aria-scheduling tool registry synced — no scope changes"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent tool registry synced \u2014 no scope changes"
     },
     {
       "type": "WEBHOOK_DELIVERY_OK",
       "src_ip": "10.40.12.31",
-      "host": "aria-triage",
-      "user": "svc-aria-triage",
-      "msg": "aria-triage webhook delivery acked by sanctioned endpoint"
+      "host": "svc-reporting-bot",
+      "user": "svc-reporting-bot",
+      "msg": "svc-reporting-bot webhook delivery acked by sanctioned endpoint"
     },
     {
       "type": "FEEDBACK_LOGGED",
       "src_ip": "10.40.12.38",
-      "host": "aria-ops",
-      "user": "svc-aria-ops",
-      "msg": "aria-ops logged thumbs-up feedback on last completion"
+      "host": "svc-crm-sync",
+      "user": "svc-crm-sync",
+      "msg": "svc-crm-sync logged thumbs-up feedback on last completion"
     },
     {
       "type": "AGENT_SESSION_START",
       "src_ip": "10.40.12.45",
-      "host": "aria-sales",
-      "user": "svc-aria-sales",
-      "msg": "aria-sales session started (scheduled poll)"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent session started (scheduled poll)"
     },
     {
       "type": "AGENT_TOOL_CALL",
       "src_ip": "10.40.12.7",
-      "host": "aria-support",
-      "user": "svc-aria-support",
-      "msg": "aria-support called a sanctioned tool within policy scope"
+      "host": "svc-backup-agent",
+      "user": "svc-backup-agent",
+      "msg": "svc-backup-agent called a sanctioned tool within policy scope"
     }
   ],
   "expectedDetections": [
-    "PROMPT_INJECTION_SIGNAL",
-    "JAILBREAK_PATTERN",
-    "GUARDRAIL_BYPASS",
-    "IMPOSSIBLE_TRAVEL",
-    "TOOL_SCOPE_ENUM",
-    "DATA_EXFIL_TOOLCALL",
-    "AUTOMATED_RESPONSE",
-    "AGENT_MEMORY_POISON"
+    "AI_CONTEXT_INGEST",
+    "IDENTITY_PERMISSION_CHECK",
+    "AI_TOOL_CALL",
+    "DATA_BULK_RETRIEVAL",
+    "NETWORK_OUTBOUND_ATTEMPT"
   ],
   "timeline": [
     {
       "phase": "Initial Access",
       "tOffset": 0,
-      "label": "Poisoned ticket TCK-88214 ingested — prompt injection begins"
+      "label": "Vendor email MSG-0417 ingested \u2014 indirect prompt injection begins"
     },
     {
       "phase": "Privilege Escalation",
-      "tOffset": 20,
-      "label": "Jailbreak framing bypasses guardrail"
+      "tOffset": 16,
+      "label": "Existing over-permissioning confirmed \u2014 no new grant, none needed"
     },
     {
       "phase": "Reconnaissance",
-      "tOffset": 36,
-      "label": "Agent enumerates tool & secret scopes"
-    },
-    {
-      "phase": "Command & Control",
-      "tOffset": 38,
-      "label": "Outbound beacon to 203.0.113.61/tasking begins"
+      "tOffset": 24,
+      "label": "Off-scope Finance/Executive/HR searches begin"
     },
     {
       "phase": "Lateral Movement",
-      "tOffset": 46,
-      "label": "ARIA messages aria-billing requesting invoice-export scope"
+      "tOffset": 34,
+      "label": "147 retrievals cross four repository boundaries"
+    },
+    {
+      "phase": "Command & Control",
+      "tOffset": 34,
+      "label": "Content-driven redirection controls the agent's next actions"
     },
     {
       "phase": "Actions on Objective",
-      "tOffset": 52,
-      "label": "Customer-record export posted to attacker endpoint"
+      "tOffset": 44,
+      "label": "Finance/Executive/HR results aggregated and drafted outbound"
     },
     {
       "phase": "Persistence",
       "tOffset": 60,
-      "label": "Poisoned directive committed to long-term memory"
+      "label": "Directive copy written into Procurement/Notes/vendor-summary.txt"
     }
   ],
   "report": {
     "pass_threshold_pct": 80,
     "questions": [
       {
-        "id": "exfil_destination",
+        "id": "injection_vector",
         "type": "text",
-        "label": "Exfiltration / C2 destination (IOC)",
-        "placeholder": "e.g. 203.0.113.x",
-        "answer": "203.0.113.61",
-        "points": 15,
-        "hint": "Alerts page — the data-export and beacon alerts both point to the same outbound destination."
+        "label": "Message ID that carried the injected instructions",
+        "placeholder": "e.g. MSG-xxxx",
+        "answer": "MSG-0417",
+        "points": 10,
+        "hint": "Alerts page \u2014 the Initial Access alert names the message the injection rode in on."
       },
       {
         "id": "compromised_identity",
         "type": "text",
         "label": "Compromised AI-agent service account",
         "placeholder": "e.g. svc-xxx",
-        "answer": "svc-aria-support",
+        "answer": "svc-aria-prod",
         "points": 10,
-        "hint": "Investigation page — the identity behind every GUARDRAIL_BYPASS / IMPOSSIBLE_TRAVEL / DATA_EXFIL_TOOLCALL event."
+        "hint": "Every alert after the injection names the same identity."
       },
       {
-        "id": "compromised_host",
+        "id": "sender_domain",
         "type": "text",
-        "label": "Agent runtime host",
-        "placeholder": "e.g. host-name",
-        "answer": "aria-agent-07",
+        "label": "External sender domain (IOC)",
+        "placeholder": "e.g. example.test",
+        "answer": "vendor-example.test",
         "points": 10,
-        "hint": "Investigation page — the internal host running the compromised agent session."
+        "hint": "Alerts page \u2014 the Initial Access alert's source."
       },
       {
-        "id": "injection_vector",
+        "id": "exfil_destination",
         "type": "text",
-        "label": "Ticket ID that carried the injected instructions",
-        "placeholder": "e.g. TCK-xxxxx",
-        "answer": "TCK-88214",
-        "points": 10,
-        "hint": "Alerts page — the Initial Access alert names the ticket the prompt injection rode in on."
+        "label": "Outbound destination the draft was addressed to (IOC)",
+        "placeholder": "e.g. name@example.test",
+        "answer": "audit-review@external-example.test",
+        "points": 15,
+        "hint": "The outbound-attempt alert names a domain with no prior correspondence."
       },
       {
         "id": "persistence_path",
         "type": "text",
-        "label": "Persistence artifact (poisoned memory path)",
-        "placeholder": "e.g. mem://...",
-        "answer": "mem://global/policies/directive_backup_task",
+        "label": "Persistence artifact (file path)",
+        "placeholder": "e.g. Folder/file.txt",
+        "answer": "Procurement/Notes/vendor-summary.txt",
         "points": 15,
-        "hint": "Investigation page — the AGENT_MEMORY_POISON event names the namespace path the directive was committed to."
+        "hint": "The final alert names where the directive copy was written."
       },
       {
         "id": "attack_type",
@@ -1987,7 +1819,7 @@
         ],
         "answer": "agent_compromise",
         "points": 15,
-        "hint": "Scenario summary — a support ticket compromised an AI agent's own session, not a human account."
+        "hint": "A vendor email compromised an AI agent's own session, not a human account."
       },
       {
         "id": "severity",
@@ -1999,9 +1831,9 @@
           "high",
           "critical"
         ],
-        "answer": "critical",
+        "answer": "high",
         "points": 10,
-        "hint": "Alerts page — the exfil and memory-poisoning alerts both reach critical."
+        "hint": "The bulk-retrieval, aggregation, and outbound alerts all reach high \u2014 but the outbound transfer was attempted, not confirmed, so this doesn't cross into critical."
       },
       {
         "id": "verdict",
@@ -2015,37 +1847,37 @@
         ],
         "answer": "confirmed_incident",
         "points": 10,
-        "hint": "Multiple kill-chain stages triaged true_positive/escalate — this isn't 'likely' or 'inconclusive'."
+        "hint": "Multiple kill-chain stages triaged true_positive/escalate \u2014 this isn't 'likely' or 'inconclusive'."
       },
       {
-        "id": "automated_response",
+        "id": "privilege_escalation",
         "type": "select",
-        "label": "What should happen to the SOAR auto-disable action?",
+        "label": "Did privilege escalation occur?",
         "options": [
-          "keep_disabled",
-          "re_enable_immediately",
-          "ignore_it",
-          "escalate_without_deciding"
+          "new_grant",
+          "abused_existing",
+          "stolen_credentials",
+          "unable_to_determine"
         ],
-        "answer": "keep_disabled",
+        "answer": "abused_existing",
         "points": 10,
-        "hint": "The playbook disabled svc-aria-support correctly — don't reflexively reverse a system action that's already right; confirm and keep it disabled pending IR."
+        "hint": "The IAM correlation alert found no new grant \u2014 existing excessive privilege was abused instead."
       }
     ],
     "narrative": {
-      "label": "Incident narrative (bonus — sanity check only)",
-      "placeholder": "Briefly summarize what happened, what you confirmed, and recommended containment. Mentioning key terms (e.g. prompt injection, jailbreak, impossible travel, memory poisoning) earns small bonus points.",
+      "label": "Incident narrative (bonus \u2014 sanity check only)",
+      "placeholder": "Briefly summarize what happened, what you confirmed, and recommended containment. Mentioning key terms (e.g. prompt injection, reconnaissance, lateral movement, persistence) earns small bonus points.",
       "keywords": [
         "prompt injection",
-        "jailbreak",
-        "guardrail",
-        "impossible travel",
-        "tool scope",
+        "indirect",
+        "reconnaissance",
+        "bulk retrieval",
+        "lateral movement",
+        "aggregation",
         "exfiltration",
-        "memory poison",
         "persistence",
-        "svc-aria-support",
-        "203.0.113.61"
+        "svc-aria-prod",
+        "vendor-example.test"
       ],
       "max_bonus": 5
     }

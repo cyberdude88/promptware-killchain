@@ -23,30 +23,17 @@ export default function NetworkTab() {
                   <th style={{ width: 170 }}>Destination</th>
                   <th style={{ width: 150 }}>Event</th>
                   <th>Detail</th>
-                  <th style={{ width: 140 }}>Action</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => {
-                  const marked = Boolean(state.markedEvidence[row.id]);
-                  return (
-                    <tr key={row.id} className="alert-row">
-                      <td className="mono">{row.ts}</td>
-                      <td className="mono">{row.destination || '—'}</td>
-                      <td className="mono">{row.event_type}</td>
-                      <td>{row.detail}</td>
-                      <td>
-                        <button
-                          className="btn"
-                          onClick={() => dispatch({ type: 'MARK_EVIDENCE', evidenceId: row.id })}
-                          disabled={marked}
-                        >
-                          {marked ? 'EVIDENCE MARKED' : 'MARK AS EVIDENCE'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {rows.map((row) => (
+                  <tr key={row.id} className="alert-row">
+                    <td className="mono">{row.ts}</td>
+                    <td className="mono">{row.destination || '—'}</td>
+                    <td className="mono">{row.event_type}</td>
+                    <td>{row.detail}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

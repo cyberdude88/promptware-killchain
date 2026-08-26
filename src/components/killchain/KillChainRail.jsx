@@ -15,15 +15,14 @@ export default function KillChainRail() {
   const { state, dispatch } = useKillChain();
 
   const gotoStage = (stageId) => {
-    dispatch({ type: 'SET_ACTIVE_STAGE', stageId });
-    dispatch({ type: 'SET_TAB', tab: 'kill-chain' });
+    dispatch({ type: 'OPEN_KILLCHAIN_POPOVER', stageId });
   };
 
   return (
     <div className="kc-rail" role="tablist" aria-label="Kill chain stages">
       {KILL_CHAIN_STAGES.map((stage) => {
         const status = deriveStageStatus(state, stage.id);
-        const active = state.activeStageId === stage.id && state.activeTab === 'kill-chain';
+        const active = state.activeStageId === stage.id && state.killChainPopoverOpen;
         return (
           <button
             key={stage.id}

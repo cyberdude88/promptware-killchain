@@ -124,8 +124,10 @@ export default function AlertsPage() {
         <table className="alert-table">
           <thead>
             <tr>
-              <th>time</th>
+              <th>date</th>
+              <th>time (UTC)</th>
               <th>sev</th>
+              <th>incident #</th>
               <th>source_ip</th>
               <th>rule_name</th>
               <th>status</th>
@@ -145,8 +147,14 @@ export default function AlertsPage() {
                   className={`alert-row sev-${al.severity} ${selected ? 'is-selected' : ''} ${open ? '' : 'is-done'} ${al.status === 'NEW' ? 'is-new' : ''} ${priority ? 'is-priority' : 'is-benign'}`}
                   onClick={() => dispatch({ type: 'SELECT_ALERT', id: al.id })}
                 >
+                  <td className="mono dim">{al.date || '—'}</td>
                   <td className="ts">{al.ts}</td>
                   <td><span className={`sev-badge sev-${al.severity}`}>{al.severity}</span></td>
+                  <td className="mono">
+                    {priority
+                      ? <span className="incident-id" title="Part of the active incident">{state.incidentId}</span>
+                      : <span className="dim">—</span>}
+                  </td>
                   <td className="mono">{al.src_ip}</td>
                   <td>
                     <div className="rule-name">{al.rule_name}</div>

@@ -1,18 +1,19 @@
+import { useState } from 'react';
 import { IDENTITY_PERMS, STAGE_QUESTIONS } from '../../../content/killChainCase.js';
 import { useKillChain } from '../../../state/KillChainContext.jsx';
+import IdentityExplorer from './IdentityExplorer.jsx';
 
 const QUESTION = STAGE_QUESTIONS['privilege-escalation'];
 
-function hasReportEntry(entries, kind, refId) {
-  return entries.some((entry) => entry.kind === kind && entry.refId === refId);
-}
+const SUB_TABS = [
+  { id: 'logs', label: 'Identity Logs' },
+  { id: 'explorer', label: 'Identity Explorer' },
+];
 
-export default function IdentityTab() {
+function IdentityLogsPane() {
   const { state, dispatch } = useKillChain();
   const selected = state.stageAnswers['privilege-escalation'] || '';
   const selectedOption = QUESTION.options.find((o) => o.id === selected) || null;
-  const reportExists = hasReportEntry(state.report.entries, 'answer', 'privilege-escalation::q-privesc');
-  const evidenceMarked = Boolean(state.markedEvidence['EVID-004']);
 
   return (
     <div className="kc-tab-pane">
@@ -35,15 +36,6 @@ export default function IdentityTab() {
           <ul className="artifact-list">
             {IDENTITY_PERMS.assigned.map((perm) => <li key={perm}>{perm}</li>)}
           </ul>
-          <div className="action-row">
-            <button
-              className="btn"
-              onClick={() => dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-004' })}
-              disabled={evidenceMarked}
-            >
-              {evidenceMarked ? 'EVIDENCE MARKED' : 'MARK PERMISSION SNAPSHOT AS EVIDENCE'}
-            </button>
-          </div>
         </section>
 
         <section className="artifact-card">
@@ -69,6 +61,7 @@ export default function IdentityTab() {
               className="btn btn-primary"
               onClick={() => {
                 if (!selectedOption) return;
+                dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-004' });
                 dispatch({
                   type: 'ADD_TO_REPORT',
                   kind: 'answer',
@@ -79,12 +72,35 @@ export default function IdentityTab() {
               }}
               disabled={!selectedOption}
             >
-              {reportExists ? 'Update Incident Report' : 'Add to Incident Report'}
+              Add to Incident Report
             </button>
             <span className="dim small">No role assignment changed in the incident window.</span>
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+export default function IdentityTab() {
+  const [subTab, setSubTab] = useState('logs');
+
+  return (
+    <div className="kc-tab-pane">
+      <div className="tab-strip" role="tablist">
+        {SUB_TABS.map((t) => (
+          <button
+            key={t.id}
+            className={`tab-btn ${subTab === t.id ? 'is-active' : ''}`}
+            onClick={() => setSubTab(t.id)}
+            role="tab"
+            aria-selected={subTab === t.id}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {subTab === 'logs' ? <IdentityLogsPane /> : <IdentityExplorer />}
     </div>
   );
 }

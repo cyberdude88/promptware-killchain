@@ -18,15 +18,18 @@ const IOC_TYPES = [
 ];
 
 function buildNarrative(answers) {
-  const attackerIp = answers.attacker_ip || '[attacker IP]';
-  const host = answers.compromised_host || '[host]';
-  const user = answers.compromised_user || '[user]';
-  const apiPath = answers.exfil_path || '[API path]';
-  const persistence = answers.persistence_account || '[persistence account]';
-  const attackType = (answers.attack_type || 'edge device compromise').replace(/_/g, ' ');
+  const identity = answers.compromised_identity || '[compromised identity]';
+  const sender = answers.sender_domain || '[sender domain]';
+  const messageId = answers.injection_vector || '[message ID]';
+  const destination = answers.exfil_destination || '[exfil destination]';
+  const persistence = answers.persistence_path || '[persistence path]';
+  const attackType = (answers.attack_type || 'agent compromise').replace(/_/g, ' ');
   const severity = answers.severity || '[severity]';
+  const privescClause = answers.privilege_escalation === 'new_grant'
+    ? 'a new privilege grant'
+    : 'its own pre-existing, over-broad permissions';
 
-  return `Host ${host} was compromised by ${attackerIp} using account ${user}. The attacker abused ${apiPath} during the ${attackType}, then created persistence with ${persistence}. This activity indicates a ${severity} compromise of the edge device. Recommended containment: isolate the device, disable ${user} and ${persistence}, rotate credentials, and block ${attackerIp}.`;
+  return `${identity} was compromised via an indirect prompt injection delivered in ${messageId} from ${sender}. The agent went on to abuse ${privescClause} — no new grant occurred during the incident window. It aggregated data across repositories, attempted an outbound transfer to ${destination}, and left a persistence artifact at ${persistence}. This activity indicates a ${severity} ${attackType}. Recommended containment: reduce ${identity}'s permissions, revoke its tokens, remove the poisoned knowledge entry, and block ${destination}.`;
 }
 
 export default function ReportPage() {
@@ -89,7 +92,7 @@ export default function ReportPage() {
   if (!cfg) {
     return (
       <div className="page page-report">
-        <div className="page-head"><h1>Incident Report</h1></div>
+        <div className="page-head"><h1>Incident Report: {state.incidentId}</h1></div>
         <div className="empty">scenario has no report config</div>
       </div>
     );
@@ -105,7 +108,7 @@ export default function ReportPage() {
     <div className="page page-report">
       <div className="page-head">
         <div>
-          <h1>Incident Report</h1>
+          <h1>Incident Report: {state.incidentId}</h1>
           <div className="dim">
             Answer each question from your investigation notes. Pass threshold:{' '}
             <b>{cfg.pass_threshold_pct}%</b> · {totalPoints} points total.
@@ -261,7 +264,7 @@ function Graded({ onEdit }) {
     <div className="page page-report">
       <div className="page-head">
         <div>
-          <h1>Incident Report — Graded</h1>
+          <h1>Incident Report: {state.incidentId} — Graded</h1>
           <div className="dim">submitted at t+{state.now}s</div>
         </div>
         <button className="btn-link" onClick={onEdit}>edit / resubmit</button>
@@ -384,8 +387,8 @@ function Graded({ onEdit }) {
 
             <div className="completion-body">
               <div className="completion-icon">✓</div>
-              <div className="completion-headline">SOC Analyst Lab Successfully Completed</div>
-              <div className="completion-sub dim">Hack Smarter SOC · SOC Analyst Track</div>
+              <div className="completion-headline">Promptware Kill Chain Lab Successfully Completed</div>
+              <div className="completion-sub dim">Hack Smarter · Promptware Kill Chain Track</div>
 
               <div className="completion-score">
                 <div className="completion-pct">{r.pct}<span className="completion-pct-unit">%</span></div>

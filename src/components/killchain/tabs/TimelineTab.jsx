@@ -121,8 +121,8 @@ export default function TimelineTab() {
       label: `${selectedEvent.source} log: ${selectedEvent.event_type} at ${selectedEvent.date} ${selectedEvent.ts}`,
     });
     // If this row is itself the source citation for a curated evidence
-    // card, filing it also marks that card on the Evidence Board — no
-    // need to separately re-find it in a per-category tab.
+    // card, filing it also marks (and auto-stages) that card — no need to
+    // separately re-find it in a per-category tab.
     linkedEvidenceIds.forEach((evidenceId) => {
       if (!state.markedEvidence[evidenceId]) {
         dispatch({ type: 'MARK_EVIDENCE', evidenceId });
@@ -198,7 +198,7 @@ export default function TimelineTab() {
             <thead>
               <tr>
                 <th style={{ width: 100 }}>Date</th>
-                <th style={{ width: 90 }}>Time</th>
+                <th style={{ width: 90 }}>Time (UTC)</th>
                 <th style={{ width: 90 }}>Source</th>
                 <th style={{ width: 160 }}>Event</th>
                 <th>Detail</th>
@@ -239,7 +239,7 @@ export default function TimelineTab() {
             {selectedEvent ? (
               <>
                 <div className="review-line"><span>Date</span><span className="mono">{selectedEvent.date}</span></div>
-                <div className="review-line"><span>Time</span><span className="mono">{selectedEvent.ts}</span></div>
+                <div className="review-line"><span>Time (UTC)</span><span className="mono">{selectedEvent.ts}</span></div>
                 <div className="review-line"><span>Source</span><span className="status">{selectedEvent.source} Logs</span></div>
                 <div className="review-line"><span>Event</span><span className="mono">{selectedEvent.event_type}</span></div>
                 <div className="review-line"><span>Detail</span><span>{selectedEvent.detail}</span></div>
@@ -251,11 +251,6 @@ export default function TimelineTab() {
                 ))}
                 {emailArtifactVisible && (
                   <EmailArtifact onOpenEmailTab={() => dispatch({ type: 'SET_TAB', tab: 'email' })} />
-                )}
-                {reportExists && linkedEvidenceIds.length > 0 && (
-                  <div className="status-note">
-                    Linked to catalog evidence {linkedEvidenceIds.join(', ')} — marked on the Evidence Board. File it to a stage there.
-                  </div>
                 )}
                 <div className="action-row" style={{ marginTop: 10 }}>
                   <button

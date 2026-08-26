@@ -1,6 +1,8 @@
 import { ALERT } from '../content/killChainCase.js';
+import { useSoc } from '../state/SocContext.jsx';
 import { useKillChain, useKillChainMetrics } from '../state/KillChainContext.jsx';
 import KillChainRail from '../components/killchain/KillChainRail.jsx';
+import KillChainPopover from '../components/killchain/KillChainPopover.jsx';
 import ReportDrawer from '../components/killchain/ReportDrawer.jsx';
 import OverviewTab from '../components/killchain/tabs/OverviewTab.jsx';
 import TimelineTab from '../components/killchain/tabs/TimelineTab.jsx';
@@ -9,8 +11,6 @@ import AiActivityTab from '../components/killchain/tabs/AiActivityTab.jsx';
 import IdentityTab from '../components/killchain/tabs/IdentityTab.jsx';
 import DataAccessTab from '../components/killchain/tabs/DataAccessTab.jsx';
 import NetworkTab from '../components/killchain/tabs/NetworkTab.jsx';
-import EvidenceTab from '../components/killchain/tabs/EvidenceTab.jsx';
-import KillChainTab from '../components/killchain/tabs/KillChainTab.jsx';
 
 // Kill Chain page — Detect & Analyze phase of the incident-response
 // lifecycle. Nearly the entire promptware kill chain lives here: the
@@ -28,11 +28,9 @@ const TABS = [
   { id: 'timeline', label: 'Timeline' },
   { id: 'email', label: 'Email' },
   { id: 'ai-activity', label: 'AI Activity' },
-  { id: 'identity', label: 'Identity' },
+  { id: 'identity', label: 'Identities' },
   { id: 'data-access', label: 'Data Access' },
   { id: 'network', label: 'Network' },
-  { id: 'evidence', label: 'Evidence' },
-  { id: 'kill-chain', label: 'Kill Chain' },
 ];
 
 function TabStub({ label }) {
@@ -48,6 +46,7 @@ function TabStub({ label }) {
 
 function AlertScreen() {
   const { dispatch } = useKillChain();
+  const { state: socState } = useSoc();
 
   const enter = (tab) => {
     dispatch({ type: 'OPEN_INVESTIGATION' });
@@ -58,7 +57,7 @@ function AlertScreen() {
     <div className="page page-killchain">
       <div className="page-head">
         <div>
-          <h1>Promptware Kill Chain</h1>
+          <h1>Promptware Kill Chain: {socState.incidentId}</h1>
           <div className="dim">Detect &amp; Analyze &middot; AI agent behavioral anomaly</div>
         </div>
       </div>
@@ -92,6 +91,7 @@ function AlertScreen() {
 
 function Workspace() {
   const { state, dispatch } = useKillChain();
+  const { state: socState } = useSoc();
   const metrics = useKillChainMetrics();
 
   const renderTab = () => {
@@ -103,8 +103,6 @@ function Workspace() {
       case 'identity': return <IdentityTab />;
       case 'data-access': return <DataAccessTab />;
       case 'network': return <NetworkTab />;
-      case 'evidence': return <EvidenceTab />;
-      case 'kill-chain': return <KillChainTab />;
       default: return <OverviewTab />;
     }
   };
@@ -113,7 +111,7 @@ function Workspace() {
     <div className="page page-killchain">
       <div className="page-head">
         <div>
-          <h1>Promptware Kill Chain</h1>
+          <h1>Promptware Kill Chain: {socState.incidentId}</h1>
           <div className="dim">Detect &amp; Analyze &middot; {ALERT.entity}</div>
         </div>
         <button className="btn kc-report-toggle" onClick={() => dispatch({ type: 'TOGGLE_REPORT_DRAWER' })}>
@@ -141,11 +139,36 @@ function Workspace() {
 
       {renderTab()}
       <ReportDrawer />
+      <KillChainPopover />
+    </div>
+  );
+}
+
+// Gated: the Detect & Analyze workspace only opens once the analyst has
+// assigned the correct (real) alert in Alerts — milestones.correctAssign.
+// Before that, this stage stays empty, matching the other still-locked
+// downstream IR stages (Containment, Recovery) rather than handing over
+// the incident for free.
+function LockedScreen() {
+  return (
+    <div className="page page-killchain">
+      <div className="page-head">
+        <div>
+          <h1>Detection</h1>
+          <div className="dim">Detect &amp; Analyze</div>
+        </div>
+      </div>
+      <div className="empty">
+        No active incident assigned yet — go to Alerts and assign the alert
+        tied to the real attack before the investigation opens here.
+      </div>
     </div>
   );
 }
 
 export default function InvestigationPage() {
+  const { state: socState } = useSoc();
   const { state } = useKillChain();
+  if (!socState.milestones.correctAssign) return <LockedScreen />;
   return state.opened ? <Workspace /> : <AlertScreen />;
 }

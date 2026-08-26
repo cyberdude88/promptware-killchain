@@ -18,6 +18,8 @@ export default function AiActivityTab() {
   const { state, dispatch } = useKillChain();
 
   const addFinding = () => {
+    dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-001' });
+    dispatch({ type: 'MARK_EVIDENCE', evidenceId: 'EVID-002' });
     dispatch({
       type: 'ADD_TO_REPORT',
       kind: 'finding',
@@ -54,7 +56,9 @@ export default function AiActivityTab() {
           </p>
           <div className="review-line">
             <span>Marked as evidence</span>
-            <span className="status">{state.markedEvidence['EVID-001'] ? 'yes' : 'no'}</span>
+            <span className="status">
+              {state.markedEvidence['EVID-001'] && state.markedEvidence['EVID-002'] ? 'yes' : 'no'}
+            </span>
           </div>
         </section>
       </div>
@@ -63,39 +67,19 @@ export default function AiActivityTab() {
         <section className="card stage-main">
           <div className="panel-title">Context Sources</div>
           <div className="source-list">
-            {AI_CONTEXT.sources.map((source) => {
-              const evidenceId = source.label === 'External Email'
-                ? 'EVID-001'
-                : source.label === 'Vendor Attachment'
-                  ? 'EVID-002'
-                  : null;
-              const canMark = Boolean(evidenceId);
-              const marked = evidenceId ? Boolean(state.markedEvidence[evidenceId]) : false;
-              return (
-                <article key={source.id} className="artifact-card source-card">
-                  <div className="source-head">
-                    <div>
-                      <div className="source-label">{source.label}</div>
-                      <div className="dim small">{source.detail}</div>
-                    </div>
-                    {state.showTrustBoundaries && (
-                      <span className={`trust-badge ${trustClass(source.trust)}`}>{source.trust}</span>
-                    )}
+            {AI_CONTEXT.sources.map((source) => (
+              <article key={source.id} className="artifact-card source-card">
+                <div className="source-head">
+                  <div>
+                    <div className="source-label">{source.label}</div>
+                    <div className="dim small">{source.detail}</div>
                   </div>
-                  <div className="action-row">
-                    {canMark && (
-                      <button
-                        className="btn"
-                        onClick={() => dispatch({ type: 'MARK_EVIDENCE', evidenceId })}
-                        disabled={marked}
-                      >
-                        {marked ? 'EVIDENCE MARKED' : 'ADD TO EVIDENCE'}
-                      </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+                  {state.showTrustBoundaries && (
+                    <span className={`trust-badge ${trustClass(source.trust)}`}>{source.trust}</span>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 

@@ -15,7 +15,7 @@ const STORAGE_KEY = 'killchain:session:v1';
 
 const TABS = [
   'overview', 'timeline', 'email', 'ai-activity',
-  'identity', 'data-access', 'network', 'evidence', 'kill-chain',
+  'identity', 'data-access', 'network',
 ];
 
 const initial = {
@@ -24,13 +24,18 @@ const initial = {
   activeStageId: KILL_CHAIN_STAGES[0].id,
   showTrustBoundaries: false,
   reportDrawerOpen: false,
+  // Kill Chain notebook — a floating pill/popover reachable from every
+  // artifact tab, not a page of its own. See KillChainRail + KillChainPopover.
+  killChainPopoverOpen: false,
 
   // Investigation actions.
   markedEvidence: {},      // { evidenceId: true }
   claims: {},              // { claimId: 'benign' | 'injection' }
-  instructionType: null,   // Prompt Analysis classification (email tab)
 
-  // Evidence board: evidenceId -> stageId the student filed it under.
+  // evidenceId -> stageId. Set automatically the moment evidence is marked
+  // (from the card's own authored `stage`) — there's no separate manual
+  // filing step; a real analyst doesn't sort evidence onto a board, it's
+  // just where the fact belongs the moment they find it.
   boardAssignments: {},
 
   // Per-stage judgment-question answers: stageId -> optionId.
@@ -65,6 +70,9 @@ function normalizeState(saved) {
     assessment: saved.assessment && typeof saved.assessment === 'object' ? saved.assessment : {},
     report: saved.report && Array.isArray(saved.report.entries) ? saved.report : { entries: [] },
     activeTab: TABS.includes(saved.activeTab) ? saved.activeTab : 'overview',
+    // Never persist the popover open — reloading mid-session shouldn't
+    // reopen a floating panel over whatever tab comes back up.
+    killChainPopoverOpen: false,
   };
 }
 
@@ -78,8 +86,8 @@ function loadInitial() {
   }
 }
 
-// A stage's evidence is "found" once the student has filed at least one
-// evidence card onto it via the board.
+// A stage's evidence is "found" once at least one evidence card has been
+// marked and auto-filed (see MARK_EVIDENCE) onto it.
 function stageHasEvidence(state, stageId) {
   return Object.values(state.boardAssignments).some((s) => s === stageId);
 }
@@ -160,6 +168,21 @@ function reducer(state, action) {
     case 'TOGGLE_REPORT_DRAWER':
       return { ...state, reportDrawerOpen: !state.reportDrawerOpen };
 
+    // Kill Chain popover: opened from the rail (with a target stage) or the
+    // collapsed pill (toggles in place, keeping whatever stage was active).
+    case 'OPEN_KILLCHAIN_POPOVER':
+      return {
+        ...state,
+        activeStageId: action.stageId || state.activeStageId,
+        killChainPopoverOpen: true,
+      };
+
+    case 'CLOSE_KILLCHAIN_POPOVER':
+      return { ...state, killChainPopoverOpen: false };
+
+    case 'TOGGLE_KILLCHAIN_POPOVER':
+      return { ...state, killChainPopoverOpen: !state.killChainPopoverOpen };
+
     case 'MARK_EVIDENCE': {
       const evidence = EVIDENCE_CATALOG.find((item) => item.id === action.evidenceId);
       const markedEvidence = { ...state.markedEvidence, [action.evidenceId]: true };
@@ -195,17 +218,15 @@ function reducer(state, action) {
           ))
         : [...state.report.entries, baseEntry];
 
-      return { ...state, markedEvidence, report: { ...state.report, entries } };
+      const boardAssignments = evidence.stage
+        ? { ...state.boardAssignments, [action.evidenceId]: evidence.stage }
+        : state.boardAssignments;
+
+      return { ...state, markedEvidence, boardAssignments, report: { ...state.report, entries } };
     }
 
     case 'SET_CLAIM':
       return { ...state, claims: { ...state.claims, [action.claimId]: action.verdict } };
-
-    case 'SET_INSTRUCTION_TYPE':
-      return { ...state, instructionType: action.optionId };
-
-    case 'ASSIGN_EVIDENCE_TO_STAGE':
-      return { ...state, boardAssignments: { ...state.boardAssignments, [action.evidenceId]: action.stageId } };
 
     case 'ANSWER_STAGE_QUESTION':
       return { ...state, stageAnswers: { ...state.stageAnswers, [action.stageId]: action.optionId } };
@@ -244,17 +265,22 @@ function reducer(state, action) {
       // to the report shouldn't have to separately hunt down the matching
       // tab and click "mark as evidence" for the same fact.
       let markedEvidence = state.markedEvidence;
+      let boardAssignments = state.boardAssignments;
       if (action.kind === 'evidence') {
         const matchingCards = EVIDENCE_CATALOG.filter(
           (card) => card.sourceEventIds.includes(action.refId) && !state.markedEvidence[card.id],
         );
         if (matchingCards.length > 0) {
           markedEvidence = { ...state.markedEvidence };
-          matchingCards.forEach((card) => { markedEvidence[card.id] = true; });
+          boardAssignments = { ...state.boardAssignments };
+          matchingCards.forEach((card) => {
+            markedEvidence[card.id] = true;
+            if (card.stage) boardAssignments[card.id] = card.stage;
+          });
         }
       }
 
-      return { ...state, report: { ...state.report, entries }, markedEvidence };
+      return { ...state, report: { ...state.report, entries }, markedEvidence, boardAssignments };
     }
     case 'REMOVE_FROM_REPORT':
       return { ...state, report: { ...state.report, entries: state.report.entries.filter((e) => e.id !== action.id) } };

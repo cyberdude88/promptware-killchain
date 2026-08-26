@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useReducer } from 'react';
 import { evaluateRules } from '../lib/ruleEngine.js';
+import { INCIDENT_DATE } from '../content/killChainCase.js';
 
 // =====================================================================
 // The Promptware Kill Chain — global state engine
@@ -17,6 +18,10 @@ const PAGES = ['alerts', 'investigation', 'detection', 'replay', 'report'];
 // ---------------------------------------------------------------------
 const initial = {
   scenario: null,
+
+  // Case identifier for the whole session — shown as a column in the Alert
+  // Queue and echoed in the page headers of every downstream IR stage.
+  incidentId: null,
 
   // Game clock — seconds since session start.
   startedAt: null,
@@ -80,10 +85,17 @@ const fmtTs = () =>
   new Date().toLocaleTimeString('en-GB', { hour12: false });
 const fmtTsBack = (secondsAgo) =>
   new Date(Date.now() - secondsAgo * 1000).toLocaleTimeString('en-GB', { hour12: false });
+const fmtDate = () => new Date().toLocaleDateString('en-CA');
+const fmtDateBack = (secondsAgo) =>
+  new Date(Date.now() - secondsAgo * 1000).toLocaleDateString('en-CA');
 const mkEvtId = () => `EVT-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000)}`;
 const mkAlertId = (i) => `ALRT-${1000 + i}`;
 const cap = (arr, n) => (arr.length > n ? arr.slice(arr.length - n) : arr);
 const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+// One incident number per session, assigned to every real (non-benign) alert
+// in the queue and carried through as the case identifier on the downstream
+// IR-lifecycle pages (Kill Chain, Containment, Recovery, Incident Report).
+const mkIncidentId = () => `INC-${randInt(1000, 9999)}`;
 
 // Build the initial pre-seeded alert queue from scenario.benignAlertPreSeed.
 // Each entry has an `ageSec` that backdates the alert so the analyst opens
@@ -95,6 +107,7 @@ function buildPreSeededAlerts(scenario) {
     return {
       id: mkAlertId(i),
       ts: fmtTsBack(ageSec ?? 0),
+      date: fmtDateBack(ageSec ?? 0),
       emittedAt: -1 * (ageSec ?? 0),
       status: 'NEW',
       ...alertFields,
@@ -176,10 +189,11 @@ function reducer(s, a) {
     case 'INIT':
       // If we hydrated from storage, keep the prior clock; otherwise start fresh
       // with a pre-seeded backlog of benign alerts + hours of baseline telemetry.
-      if (s.startedAt) return { ...s, scenario: a.scenario };
+      if (s.startedAt) return { ...s, scenario: a.scenario, incidentId: s.incidentId || mkIncidentId() };
       return {
         ...s,
         scenario: a.scenario,
+        incidentId: s.incidentId || mkIncidentId(),
         startedAt: Date.now(),
         now: SESSION_HEAD_START,
         alerts: buildPreSeededAlerts(a.scenario),
@@ -191,6 +205,7 @@ function reducer(s, a) {
       return {
         ...initial,
         scenario: s.scenario,
+        incidentId: mkIncidentId(),
         startedAt: Date.now(),
         now: SESSION_HEAD_START,
         alerts: buildPreSeededAlerts(s.scenario),
@@ -263,6 +278,7 @@ function reducer(s, a) {
       const sc = s.scenario;
       if (!sc) return s;
       const ts = fmtTs();
+      const date = fmtDate();
 
       // Attack-chain step is due?
       const next = sc.attackChain[s.attackIndex];
@@ -277,9 +293,14 @@ function reducer(s, a) {
         };
         let alerts = s.alerts;
         if (next.alert) {
+          // A real attack-chain alert carries its own `ts` — the same clock
+          // the Kill Chain Timeline renders — so the analyst can find a
+          // matching log entry instead of a "just now" live timestamp that
+          // never lines up with the case's evidence.
           const alertObj = {
             id: mkAlertId(s.alerts.length),
             ts,
+            date: next.alert.ts ? INCIDENT_DATE : date,
             emittedAt: s.now,
             status: 'NEW',
             triggeringEventId: evt.id,
@@ -301,6 +322,7 @@ function reducer(s, a) {
         const alertObj = {
           id: mkAlertId(s.alerts.length),
           ts,
+          date: noise.alert.ts ? INCIDENT_DATE : date,
           emittedAt: s.now,
           status: 'NEW',
           ...noise.alert,
@@ -322,6 +344,7 @@ function reducer(s, a) {
         const alertObj = {
           id: mkAlertId(s.alerts.length),
           ts,
+          date,
           emittedAt: s.now,
           status: 'NEW',
           ...pick,

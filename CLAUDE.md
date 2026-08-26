@@ -177,6 +177,58 @@ when authoring real stage content.
 - Added `EVENT_TO_EVIDENCE`, a reverse index (EVT-id → [EVID-ids]) for the
   Timeline tab.
 
+## 2026-08-25 — Kill Chain rail: floating popover, not a page; Evidence tab removed
+
+Codex had started converting the Kill Chain tab into a floating-widget
+model (see `docs/kill-chain-rail-redesign.md`, still on disk as the design
+rationale) but only got partway: `KillChainTab.jsx` was restyled to *look*
+like a popup card while still being a full page reached via `SET_TAB`, and
+in the process the actual notebook (question picker, confidence/
+disposition, "Add to Incident Report") was stripped out and replaced with a
+read-only summary — **which meant no stage could ever reach COMPLETE
+anymore**, since `deriveStageStatus()` requires `notebook[stageId].savedAt`
+and only that button ever set it. Alex flagged this ("codex made some
+changes I didn't like... Kill chain should be a floating tab, not its own
+page... evidence can be removed entirely").
+
+Fixed by Claude, same session:
+- Deleted `KillChainTab.jsx` and `EvidenceTab.jsx` entirely. Removed
+  `'evidence'` and `'kill-chain'` from the tab whitelist
+  (`KillChainContext.jsx`'s `TABS` const) and from `InvestigationPage.jsx`'s
+  `TABS`/`renderTab()`. Detection now has exactly 7 artifact tabs: Overview,
+  Timeline, Email, AI Activity, Identities, Data Access, Network.
+- New `src/components/killchain/KillChainPopover.jsx` — the restored
+  full notebook (question/confidence/disposition/save), rendered as a real
+  fixed-position pill (bottom-right, `.kc-pill`) that expands into a
+  fixed-position popover (`.kc-popover`) overlaying whatever tab is
+  underneath. Rendered once in `InvestigationPage.jsx`'s `Workspace`,
+  alongside `<KillChainRail />` and `<ReportDrawer />`.
+- `KillChainRail.jsx` stage buttons now dispatch `OPEN_KILLCHAIN_POPOVER`
+  (sets `activeStageId` + opens) instead of `SET_TAB`. New reducer actions
+  in `KillChainContext.jsx`: `OPEN_KILLCHAIN_POPOVER` / `CLOSE_KILLCHAIN_POPOVER`
+  / `TOGGLE_KILLCHAIN_POPOVER`, backed by `state.killChainPopoverOpen`
+  (never persisted — forced `false` in `normalizeState` so a reload never
+  reopens it over a stale tab). Escape key closes it; clicking a different
+  stage inside the popover keeps it open (jumps stage in place), matching
+  the design doc's interaction model.
+- Evidence filing was already migrated (by codex, correctly, kept as-is) to
+  auto-assign a stage on `MARK_EVIDENCE`/`ADD_TO_REPORT` via the card's own
+  authored `stage` field — no separate manual board/filing UI was needed
+  once the catalog tab was gone.
+- Verified in-browser at `127.0.0.1:8777` (rail → popover open/close, stage
+  jump, Overview tab still visible underneath, tab strip has no Evidence/
+  Kill Chain entries, `npx vite build` clean, no console errors).
+
+Everything else codex touched this session is unrelated content work, left
+as-is: the `shiftDate()`/`AUTHORED_INCIDENT_DATE` system in
+`killChainCase.js` (keeps the case's dates rolling forward from
+2026-08-17 relative to today), the new Identity Explorer sub-tab
+(`IdentityExplorer.jsx` + `identityData.js` + `lib/identity.js`, still
+untracked — not reviewed by Claude this session), the `incidentId`
+feature in `SocContext.jsx`/`AlertsPage.jsx`, and the Incident Report
+narrative rewrite in `ReportPage.jsx`. None of that was touched or vetted
+here — next session should still review the Identity Explorer files fresh.
+
 `src/components/killchain/tabs/TimelineTab.jsx`:
 - Added Date (two `<input type=date>`) and Time-of-day (two `<input
   type=time>`) range filters, plus a Date column and a "Clear filter"

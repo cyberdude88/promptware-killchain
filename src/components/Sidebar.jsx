@@ -1,9 +1,19 @@
 import { useSoc } from '../state/SocContext.jsx';
+import { useKillChain, useKillChainMetrics } from '../state/KillChainContext.jsx';
 
-// Vertical nav. All pages always accessible — milestones are informational.
+// Vertical nav. Pages are click-reachable, but Detection itself stays gated
+// behind the Alerts milestone (correctAssign) — see InvestigationPage's
+// LockedScreen. Milestone dots elsewhere remain informational only.
+//
+// The 'investigation'/Detection dot deliberately does NOT use a SocContext
+// milestone: 'firstTriage' fires from the Alerts page's TRIAGE action (see
+// SocContext.jsx), so wiring the dot to it lit "Detection" the moment you
+// triaged one alert on a different page, before touching any Detection-page
+// content. It's tracked here via KillChainContext's evidenceCollected count
+// instead, so the dot reflects real work done inside Detection itself.
 const ITEMS = [
   { key: 'alerts',        label: 'Alerts',       icon: '◉', milestone: 'correctAssign' },
-  { key: 'investigation', label: 'Detection',   icon: '⛓', milestone: 'firstTriage' },
+  { key: 'investigation', label: 'Detection',   icon: '⛓', milestone: null },
   { key: 'detection',     label: 'Containment',  icon: '◈', milestone: 'ruleBuilt' },
   { key: 'replay',        label: 'Recovery',     icon: '⟲', milestone: 'replayPassed' },
   { key: 'report',        label: 'Incident Report', icon: '✎', milestone: 'reportReady' },
@@ -11,15 +21,21 @@ const ITEMS = [
 
 export default function Sidebar() {
   const { state, dispatch, resetSession } = useSoc();
+  const { resetSession: resetKillChainSession } = useKillChain();
+  const killChainMetrics = useKillChainMetrics();
 
-  const isMilestoneDone = (milestone) => {
+  const isMilestoneDone = (key, milestone) => {
+    if (key === 'investigation') return killChainMetrics.evidenceCollected > 0;
     if (!milestone) return true;
     if (milestone === 'reportReady') return Boolean(state.report?.grading);
     return Boolean(state.milestones[milestone]);
   };
 
   const onReset = () => {
-    if (window.confirm('Reset session? This wipes triage history, rules, and IOCs.')) resetSession();
+    if (window.confirm('Reset session? This wipes triage history, rules, and IOCs.')) {
+      resetSession();
+      resetKillChainSession();
+    }
   };
 
   return (
@@ -33,7 +49,8 @@ export default function Sidebar() {
       <nav className="sidebar-nav">
         {ITEMS.map((it) => {
           const active = state.currentPage === it.key;
-          const milestoneDone = isMilestoneDone(it.milestone);
+          const hasDot = it.milestone || it.key === 'investigation';
+          const milestoneDone = isMilestoneDone(it.key, it.milestone);
           return (
             <button
               key={it.key}
@@ -42,7 +59,7 @@ export default function Sidebar() {
             >
               <span className="nav-icon">{it.icon}</span>
               <span className="nav-label">{it.label}</span>
-              {it.milestone && (
+              {hasDot && (
                 <span className={`milestone-dot ${milestoneDone ? 'done' : ''}`}
                       title={milestoneDone ? 'milestone reached' : 'milestone pending'} />
               )}

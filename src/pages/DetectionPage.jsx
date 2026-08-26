@@ -1,3 +1,5 @@
+import { useSoc } from '../state/SocContext.jsx';
+
 // Containment page — Containment & Eradication phase of the incident-response
 // lifecycle. Where the analyst will scope and cut off a promptware compromise
 // (e.g. revoking tool/agent permissions, purging poisoned memory/retrieval
@@ -5,11 +7,12 @@
 //
 // Placeholder: no tasks wired up yet.
 export default function DetectionPage() {
+  const { state } = useSoc();
   return (
     <div className="page page-containment">
       <div className="page-head">
         <div>
-          <h1>Containment</h1>
+          <h1>Containment: {state.incidentId}</h1>
           <div className="dim">Containment &amp; Eradication</div>
         </div>
       </div>
