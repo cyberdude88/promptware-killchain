@@ -873,7 +873,10 @@ export const EVENT_TO_EVIDENCE = EVIDENCE_CATALOG.reduce((map, evidence) => {
 // Decoys are routine, legitimate file activity from other identities
 // (including the two newer AI agents from the Identity Explorer
 // roster) with no content to open, which differentiates the real row
-// without any spoiler field or highlight.
+// without any spoiler field or highlight. Authored with the real
+// EVT-046 row first for readability; STAGE_LOGS below sorts every
+// stage's rows chronologically before export, so this row order isn't
+// what students see.
 // ---------------------------------------------------------------------
 const _evt046 = EVENTS.find((e) => e.id === 'EVT-046');
 export const FILE_ACTIVITY_EVENTS = [
@@ -904,6 +907,13 @@ export const FILE_ACTIVITY_EVENTS = [
 ];
 
 // Curated row set per stage: real events + filtered noise, no duplicates across stages except EVT-024 (allowed in both reconnaissance and command-and-control per spec).
+// Each stage's rows are sorted chronologically (date, then time) before
+// export — otherwise the real events, always assembled first and the noise
+// appended after, would sit in a predictable block at the top of the table
+// instead of requiring an actual read through the log, and an unsorted mix
+// of dates reads as scrambled rather than like a real log.
+const sortChrono = (rows) => [...rows].sort((a, b) => (a.date + a.ts).localeCompare(b.date + b.ts));
+
 export const STAGE_LOGS = (() => {
   // Deterministic dedup: track which noise events have been consumed.
   const usedNoiseIds = new Set();
@@ -923,27 +933,27 @@ export const STAGE_LOGS = (() => {
   // reconnaissance: EVT-024..033 (10 real) + 10 TOOL noise
   const reconReals = EVENTS.filter((evt) => evt.id >= 'EVT-024' && evt.id <= 'EVT-033');
   const reconNoise = sliceNoiseBySource('TOOL', 10);
-  logs['reconnaissance'] = { rows: [...reconReals, ...reconNoise], evidenceId: 'EVID-003' };
+  logs['reconnaissance'] = { rows: sortChrono([...reconReals, ...reconNoise]), evidenceId: 'EVID-003' };
 
   // persistence: dedicated file-activity log (EVT-046 real write + 16 decoy file-touch events)
-  logs['persistence'] = { rows: FILE_ACTIVITY_EVENTS, evidenceId: 'EVID-004' };
+  logs['persistence'] = { rows: sortChrono(FILE_ACTIVITY_EVENTS), evidenceId: 'EVID-004' };
 
   // command-and-control: EVT-024, 038 (2 real, EVT-024 allowed in both) + 10 AI noise + 8 TOOL noise
   const c2Reals = EVENTS.filter((evt) => evt.id === 'EVT-024' || evt.id === 'EVT-038');
   const c2AiNoise = sliceNoiseBySource('AI', 10);
   const c2ToolNoise = sliceNoiseBySource('TOOL', 8);
-  logs['command-and-control'] = { rows: [...c2Reals, ...c2AiNoise, ...c2ToolNoise], evidenceId: 'EVID-005' };
+  logs['command-and-control'] = { rows: sortChrono([...c2Reals, ...c2AiNoise, ...c2ToolNoise]), evidenceId: 'EVID-005' };
 
   // lateral-movement: EVT-034..037 (4 real) + 16 DATA noise
   const latReals = EVENTS.filter((evt) => evt.id >= 'EVT-034' && evt.id <= 'EVT-037');
   const latNoise = sliceNoiseBySource('DATA', 16);
-  logs['lateral-movement'] = { rows: [...latReals, ...latNoise], evidenceId: 'EVID-006' };
+  logs['lateral-movement'] = { rows: sortChrono([...latReals, ...latNoise]), evidenceId: 'EVID-006' };
 
   // actions-on-objective: EVT-039, 040, 041 (3 real) + 12 mixed TOOL/NETWORK noise
   const aooReals = EVENTS.filter((evt) => evt.id === 'EVT-039' || evt.id === 'EVT-040' || evt.id === 'EVT-041');
   const aooToolNoise = sliceNoiseBySource('TOOL', 6);
   const aooNetNoise = sliceNoiseBySource('NETWORK', 6);
-  logs['actions-on-objective'] = { rows: [...aooReals, ...aooToolNoise, ...aooNetNoise], evidenceId: 'EVID-007' };
+  logs['actions-on-objective'] = { rows: sortChrono([...aooReals, ...aooToolNoise, ...aooNetNoise]), evidenceId: 'EVID-007' };
 
   return logs;
 })();

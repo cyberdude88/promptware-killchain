@@ -92,10 +92,14 @@ const mkEvtId = () => `EVT-${Date.now().toString(36)}-${Math.floor(Math.random()
 const mkAlertId = (i) => `ALRT-${1000 + i}`;
 const cap = (arr, n) => (arr.length > n ? arr.slice(arr.length - n) : arr);
 const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
-// One incident number per session, assigned to every real (non-benign) alert
-// in the queue and carried through as the case identifier on the downstream
-// IR-lifecycle pages (Kill Chain, Containment, Recovery, Incident Report).
-const mkIncidentId = () => `INC-${randInt(1000, 9999)}`;
+// Fixed case identifier for this scenario, assigned to every real
+// (non-benign) alert in the queue and carried through as the case ID on the
+// downstream IR-lifecycle pages (Kill Chain, Containment, Recovery, Incident
+// Report). Deliberately not randomized: the range ships a single authored
+// scenario, so a random per-session ID only produced a distracting mismatch
+// whenever a reload landed without localStorage state to inherit from
+// (private windows, cleared storage, HMR full reloads).
+const mkIncidentId = () => 'INC-5681';
 
 // Build the initial pre-seeded alert queue from scenario.benignAlertPreSeed.
 // Each entry has an `ageSec` that backdates the alert so the analyst opens

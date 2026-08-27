@@ -146,6 +146,12 @@ function StageWorkspace() {
         questionId: question?.id || null,
       },
     });
+    // Completing a stage advances straight into the next one (which opens
+    // its own notebook via SET_ACTIVE_STAGE) instead of leaving the analyst
+    // to find and click a separate "Next" button.
+    if (nextStage) {
+      dispatch({ type: 'SET_ACTIVE_STAGE', stageId: nextStage.id });
+    }
   };
 
   // Render the appropriate stage log based on stage type
@@ -168,6 +174,7 @@ function StageWorkspace() {
           <div className="artifact-label">Stage {stage.step}</div>
           <h2>{stage.title}</h2>
           {stage.aka && <div className="dim small">{stage.aka}</div>}
+          <div className="dim small">Find the log that contains the Indicator Of Compromise (IOC).</div>
         </div>
         <div className="kc-stage-status">
           <span className={`status ${status === 'COMPLETE' ? 'status-assigned' : ''}`}>{status}</span>
@@ -247,22 +254,17 @@ function StageWorkspace() {
                   <button
                     className="btn btn-primary"
                     onClick={addToIncidentReport}
-                    disabled={assignedEvidence.length === 0 || !selectedAnswer}
+                    disabled={assignedEvidence.length === 0 || (Boolean(question) && !selectedAnswer)}
                   >
                     Add to Incident Report
                   </button>
-                  {nextStage && (
-                    <button
-                      className="btn"
-                      onClick={() => dispatch({ type: 'SET_ACTIVE_STAGE', stageId: nextStage.id })}
-                    >
-                      Next: {nextStage.title} &rarr;
-                    </button>
-                  )}
                 </div>
                 <div className="dim small" style={{ marginTop: 6 }}>
-                  Requires filed evidence and an answer. Adds this stage's answer to the incident
-                  report and completes {stage.title}.
+                  {question
+                    ? "Requires filed evidence and an answer. Adds this stage's answer to the incident report and completes "
+                      + stage.title + '.' + (nextStage ? ` Advances to ${nextStage.title} automatically.` : '')
+                    : `Requires one filed artifact. Completes ${stage.title}.`
+                      + (nextStage ? ` Advances to ${nextStage.title} automatically.` : '')}
                 </div>
               </section>
             </div>
@@ -275,7 +277,7 @@ function StageWorkspace() {
 
 function Workspace() {
   const { state, dispatch } = useKillChain();
-  const { state: socState } = useSoc();
+  const { state: socState, dispatch: socDispatch } = useSoc();
   const metrics = useKillChainMetrics();
   const [overviewOpen, setOverviewOpen] = useState(false);
 
@@ -333,12 +335,12 @@ function Workspace() {
           <div className="onboarding-backdrop" role="dialog" aria-modal="true" onClick={closeOwaspPopup}>
             <div className="question-modal" onClick={(e) => e.stopPropagation()}>
               <div className="completion-head">
-                <div className="panel-title" style={{ marginBottom: 0 }}>IOC Found</div>
+                <div className="panel-title" style={{ marginBottom: 0 }}>Indicator of Compromise (IOC) Found</div>
                 <button className="btn-link" onClick={closeOwaspPopup}>close &#10005;</button>
               </div>
               <div className="question-modal-body">
                 <div className="artifact-card">
-                  <div className="artifact-label">Congratulations — you found this IOC</div>
+                  <div className="artifact-label">Congratulations — you found this Indicator of Compromise (IOC)</div>
                   <div className="field-label">{foundEvidence.label}</div>
                 </div>
                 <div className="artifact-card">
@@ -354,6 +356,33 @@ function Workspace() {
                 </div>
                 <div className="action-row" style={{ marginTop: 10 }}>
                   <button className="btn btn-primary" onClick={closeOwaspPopup}>Continue</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {!state.owaspPopupEvidenceId && state.finalFlagOpen && (() => {
+        const closeFinalFlag = () => {
+          dispatch({ type: 'CLOSE_FINAL_FLAG' });
+          // page: 'detection' is the Containment page (confusing internal naming, kept for consistency)
+          socDispatch({ type: 'NAV', page: 'detection' });
+        };
+        return (
+          <div className="onboarding-backdrop" role="dialog" aria-modal="true" onClick={closeFinalFlag}>
+            <div className="question-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="completion-head">
+                <div className="panel-title" style={{ marginBottom: 0 }}>Kill Chain Complete</div>
+                <button className="btn-link" onClick={closeFinalFlag}>close &#10005;</button>
+              </div>
+              <div className="question-modal-body">
+                <div className="artifact-card">
+                  <div className="artifact-label">KILL CHAIN COMPLETE, COPY AND PASTE YOUR FIRST FLAG!</div>
+                  <div className="mono" style={{ fontSize: 16, marginTop: 6 }}>{'HSM{Detection_Phase_Is_0nly_Th3_F1rst_St3p!}'}</div>
+                </div>
+                <div className="action-row" style={{ marginTop: 10 }}>
+                  <button className="btn btn-primary" onClick={closeFinalFlag}>Continue to Containment</button>
                 </div>
               </div>
             </div>

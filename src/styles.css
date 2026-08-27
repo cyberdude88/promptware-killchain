@@ -1847,6 +1847,30 @@ input, select, textarea { font-family: inherit; }
   flex-direction: column;
   gap: 12px;
 }
+.question-modal-wide {
+  width: min(860px, 96vw);
+}
+
+/* ===== Containment warning modal (destructive-action gate) ===== */
+.containment-warn-block {
+  background: rgba(255, 178, 90, 0.10);
+  border: 1px solid rgba(255, 178, 90, 0.28);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.containment-warn-label {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--warn);
+  margin-bottom: 4px;
+}
+.containment-warn-note {
+  color: var(--fg-2);
+  line-height: 1.5;
+  font-size: 12px;
+}
 
 /* ===== Containment playbook animation ===== */
 .containment-reveal-line {
@@ -1887,4 +1911,332 @@ input, select, textarea { font-family: inherit; }
   white-space: pre-wrap;
   word-break: break-word;
   line-height: 1.4;
+}
+
+/* =====================================================================
+   Containment execution sequence — animated per-action visuals for
+   PlaybookExecutionLog. Every animation here is pure CSS (@keyframes +
+   animation-delay computed once at render time, no setTimeout/rAF loops)
+   and every rule has a prefers-reduced-motion override that jumps
+   straight to the finished end-state.
+   ===================================================================== */
+.cx-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cx-step {
+  padding: 6px 0;
+}
+.cx-line {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0;
+  animation: containmentFadeIn 0.4s ease forwards;
+}
+.cx-line.cx-call { color: var(--fg-2); }
+.cx-line.cx-result { color: var(--accent); padding-left: 14px; }
+
+.cx-visual {
+  margin: 8px 0 6px 14px;
+  opacity: 0;
+  animation: containmentFadeIn 0.4s ease forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cx-line, .cx-visual { animation: none; opacity: 1; transform: none; }
+}
+
+/* ----- shared chip primitive (preserve-logs / permissions / tokens) ----- */
+.cx-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--cx-border-0, var(--line-2));
+  background: var(--cx-bg-0, var(--bg-3));
+  color: var(--cx-fg-0, var(--fg-2));
+  opacity: 0;
+  animation: cxChipIn 0.3s ease forwards, cxChipFlip 0.55s ease forwards;
+}
+.cx-chip-icon {
+  opacity: 0;
+  animation: cxIconIn 0.25s ease forwards;
+}
+@keyframes cxChipIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cxChipFlip {
+  0%, 55% {
+    background: var(--cx-bg-0, var(--bg-3));
+    border-color: var(--cx-border-0, var(--line-2));
+    color: var(--cx-fg-0, var(--fg-2));
+    text-decoration: none;
+  }
+  100% {
+    background: var(--cx-bg-1);
+    border-color: var(--cx-border-1);
+    color: var(--cx-fg-1);
+    text-decoration: var(--cx-decoration-1, none);
+  }
+}
+@keyframes cxIconIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-chip {
+    animation: none;
+    opacity: 1;
+    background: var(--cx-bg-1);
+    border-color: var(--cx-border-1);
+    color: var(--cx-fg-1);
+    text-decoration: var(--cx-decoration-1, none);
+  }
+  .cx-chip-icon { animation: none; opacity: 1; }
+}
+
+/* ----- quarantine-email: envelope moving into a quarantine hold ----- */
+.cx-quarantine-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cx-quarantine-zone {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: 6px;
+  min-width: 84px;
+  text-align: center;
+}
+.cx-quarantine-rail {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 100px;
+  height: 26px;
+}
+.cx-envelope {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  color: var(--fg-2);
+  opacity: 0;
+  animation: cxEnvelopeMove 0.9s ease forwards;
+}
+@keyframes cxEnvelopeMove {
+  0% { opacity: 0; left: 0; background: var(--bg-3); border-color: var(--line-2); color: var(--fg-2); text-decoration: none; }
+  20% { opacity: 1; }
+  65% { left: calc(100% - 96px); background: var(--bg-3); border-color: var(--line-2); color: var(--fg-2); text-decoration: none; }
+  100% { left: calc(100% - 96px); background: rgba(255, 178, 90, 0.14); border-color: var(--warn); color: var(--warn); text-decoration: line-through; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-envelope {
+    animation: none;
+    opacity: 1;
+    left: calc(100% - 96px);
+    background: rgba(255, 178, 90, 0.14);
+    border-color: var(--warn);
+    color: var(--warn);
+    text-decoration: line-through;
+  }
+}
+
+/* ----- remove-poisoned-knowledge: file purge ----- */
+.cx-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cx-file-chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  color: var(--fg-2);
+  animation: cxFileShred 0.9s ease forwards;
+}
+@keyframes cxFileShred {
+  0%, 45% { opacity: 1; text-decoration: none; color: var(--fg-2); border-color: var(--line-2); }
+  100% { opacity: 0.5; text-decoration: line-through; color: var(--fg-dim); border-color: var(--line); }
+}
+.cx-file-status {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--crit);
+  opacity: 0;
+  animation: cxIconIn 0.3s ease forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-file-chip { animation: none; opacity: 0.5; text-decoration: line-through; color: var(--fg-dim); border-color: var(--line); }
+  .cx-file-status { animation: none; opacity: 1; }
+}
+
+/* ----- rotate-credentials: old value struck, new value swapped in ----- */
+.cx-cred-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cx-cred-chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-3);
+  color: var(--fg-2);
+}
+.cx-cred-old { animation: cxCredOld 0.8s ease forwards; }
+@keyframes cxCredOld {
+  0%, 45% { opacity: 1; text-decoration: none; color: var(--fg-2); }
+  100% { opacity: 0.5; text-decoration: line-through; color: var(--fg-dim); }
+}
+.cx-cred-arrow {
+  color: var(--fg-dim);
+  opacity: 0;
+  animation: cxIconIn 0.25s ease forwards;
+}
+.cx-cred-new {
+  opacity: 0;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(78, 209, 161, 0.12);
+  animation: cxChipIn 0.35s ease forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-cred-old { animation: none; opacity: 0.5; text-decoration: line-through; color: var(--fg-dim); }
+  .cx-cred-arrow { animation: none; opacity: 1; }
+  .cx-cred-new { animation: none; opacity: 1; }
+}
+
+/* ----- block-external-destination: network topology, the "wow" visual ----- */
+.cx-network {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 92px;
+  padding: 12px 16px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.cx-net-node {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-3);
+  color: var(--fg-2);
+  text-align: center;
+  z-index: 1;
+}
+.cx-net-agent { color: var(--accent-2); border-color: rgba(90, 164, 255, 0.35); }
+.cx-net-repos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 1;
+}
+.cx-net-repo {
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+.cx-net-external {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  z-index: 1;
+}
+.cx-net-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cx-net-line-before,
+.cx-net-line-after {
+  stroke-width: 2;
+  fill: none;
+}
+.cx-net-line-before {
+  stroke: var(--warn);
+  stroke-dasharray: 6 5;
+  opacity: 1;
+  animation: cxLineFade 1.3s ease forwards;
+}
+.cx-net-line-after {
+  stroke: var(--crit);
+  opacity: 0;
+  animation: cxLineAppear 1.3s ease forwards;
+}
+@keyframes cxLineFade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cxLineAppear { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
+.cx-net-block-mark line {
+  stroke: var(--crit);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: cxIconIn 0.3s ease forwards;
+}
+.cx-net-blocked-tag {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--crit);
+  opacity: 0;
+  animation: cxIconIn 0.3s ease forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-net-line-before { display: none; }
+  .cx-net-line-after { animation: none; opacity: 1; }
+  .cx-net-block-mark line { animation: none; opacity: 1; }
+  .cx-net-blocked-tag { animation: none; opacity: 1; }
+}
+
+/* ----- completion line ----- */
+.cx-complete {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  opacity: 0;
+  animation: containmentFadeIn 0.4s ease forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-complete { animation: none; opacity: 1; }
 }

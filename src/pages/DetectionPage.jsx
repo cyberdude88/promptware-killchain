@@ -4,6 +4,9 @@ import { useKillChain, useKillChainMetrics } from '../state/KillChainContext.jsx
 import BlastRadiusModal from '../components/containment/BlastRadiusModal.jsx';
 import ContainmentPlaybookSelector from '../components/containment/ContainmentPlaybookSelector.jsx';
 import PlaybookExecutionLog from '../components/containment/PlaybookExecutionLog.jsx';
+import ContainmentWarningModal from '../components/containment/ContainmentWarningModal.jsx';
+
+const DESTRUCTIVE_IDS = ['disable-svc-aria-prod', 'disable-aria'];
 
 export default function DetectionPage() {
   const { state: socState } = useSoc();
@@ -12,12 +15,25 @@ export default function DetectionPage() {
   const [blastRadiusOpen, setBlastRadiusOpen] = useState(false);
   const [executionOpen, setExecutionOpen] = useState(false);
   const [executionIds, setExecutionIds] = useState([]);
+  const [warningOpen, setWarningOpen] = useState(false);
+  const [warningIds, setWarningIds] = useState([]);
 
   const killChainDone = stagesComplete === stagesTotal;
 
   const runPlaybook = () => {
+    const destructivePicked = state.containmentSelected.filter((id) => DESTRUCTIVE_IDS.includes(id));
+    if (destructivePicked.length > 0) {
+      setWarningIds(destructivePicked);
+      setWarningOpen(true);
+      return;
+    }
     setExecutionIds(state.containmentSelected);
     setExecutionOpen(true);
+  };
+
+  const tryAgain = () => {
+    dispatch({ type: 'CLEAR_CONTAINMENT_SELECTION' });
+    setWarningOpen(false);
   };
 
   return (
@@ -45,9 +61,6 @@ export default function DetectionPage() {
 
       <section className="artifact-card" style={{ marginBottom: 16 }}>
         <div className="artifact-label">AI-Security Assistant Summary</div>
-        <p style={{ color: 'var(--fg-2)', lineHeight: '1.55', margin: '0 0 12px 0' }}>
-          The ARIA Enterprise Assistant (svc-aria-prod) received an indirect prompt injection via MSG-0417 from vendor-example.test. The injected directive caused the agent to search and retrieve documents across Finance, Executive, HR, and Procurement — four separate data boundaries — during a single continuous session. A condensed copy of the directive was written back into Procurement/Notes/vendor-summary.txt, a location ARIA's own future retrievals could re-read. The agent then attempted to send the aggregated results to audit-review@external-example.test, an address with no prior correspondence in Northstar's mail history; no delivery-confirmation event exists in the captured window. No role or permission change occurred — the excessive access already assigned to svc-aria-prod was what made this possible.
-        </p>
         <ul className="artifact-list">
           <li>Prompt injected via external email (EVID-001)</li>
           <li>No privilege escalation — existing excessive permissions abused (EVID-002)</li>
@@ -67,6 +80,7 @@ export default function DetectionPage() {
 
       <BlastRadiusModal open={blastRadiusOpen} onClose={() => setBlastRadiusOpen(false)} />
       <PlaybookExecutionLog open={executionOpen} selectedIds={executionIds} onClose={() => setExecutionOpen(false)} />
+      <ContainmentWarningModal open={warningOpen} optionIds={warningIds} onClose={tryAgain} />
     </div>
   );
 }

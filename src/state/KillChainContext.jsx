@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
-import { KILL_CHAIN_STAGES, STAGE_QUESTIONS, EVIDENCE_CATALOG } from '../content/killChainCase.js';
+import { KILL_CHAIN_STAGES, STAGE_QUESTIONS, EVIDENCE_CATALOG, OWASP_EVIDENCE_MAPPING } from '../content/killChainCase.js';
 
 // =====================================================================
 // Kill Chain investigation lab — dedicated state module.
@@ -21,6 +21,8 @@ const initial = {
   onboardingSeen: false,
   questionPopoverOpen: false,
   owaspPopupEvidenceId: null,
+  owaspPopupShown: {},     // { evidenceId: true } — each IOC popup fires once, on stage save
+  finalFlagOpen: false,
 
   // Investigation actions.
   markedEvidence: {},      // { evidenceId: true }
@@ -56,6 +58,7 @@ function normalizeState(saved) {
     ...initial,
     ...saved,
     markedEvidence: saved.markedEvidence && typeof saved.markedEvidence === 'object' ? saved.markedEvidence : {},
+    owaspPopupShown: saved.owaspPopupShown && typeof saved.owaspPopupShown === 'object' ? saved.owaspPopupShown : {},
     claims: saved.claims && typeof saved.claims === 'object' ? saved.claims : {},
     boardAssignments: saved.boardAssignments && typeof saved.boardAssignments === 'object' ? saved.boardAssignments : {},
     stageAnswers: saved.stageAnswers && typeof saved.stageAnswers === 'object' ? saved.stageAnswers : {},
@@ -66,6 +69,7 @@ function normalizeState(saved) {
     onboardingSeen: Boolean(saved.onboardingSeen),
     questionPopoverOpen: false,
     owaspPopupEvidenceId: null,
+    finalFlagOpen: false,
   };
 }
 
@@ -167,9 +171,11 @@ function reducer(state, action) {
     case 'CLOSE_OWASP_POPUP':
       return { ...state, owaspPopupEvidenceId: null };
 
+    case 'CLOSE_FINAL_FLAG':
+      return { ...state, finalFlagOpen: false };
+
     case 'MARK_EVIDENCE': {
       const evidence = EVIDENCE_CATALOG.find((item) => item.id === action.evidenceId);
-      const isNewMark = !state.markedEvidence[action.evidenceId];
       const markedEvidence = { ...state.markedEvidence, [action.evidenceId]: true };
       if (!evidence) return { ...state, markedEvidence };
 
@@ -212,7 +218,6 @@ function reducer(state, action) {
         markedEvidence,
         boardAssignments,
         report: { ...state.report, entries },
-        owaspPopupEvidenceId: isNewMark ? action.evidenceId : state.owaspPopupEvidenceId,
       };
     }
 
@@ -228,7 +233,34 @@ function reducer(state, action) {
         [action.stageId]: { ...action.entry, savedAt: Date.now() },
       };
       const report = gradeEntriesForStage({ ...state, notebook }, action.stageId);
-      return { ...state, notebook, report };
+
+      // Show the "IOC Found" congratulations popup once per stage, on the
+      // stage's own "Add to Incident Report" save — not the moment evidence
+      // gets marked, so it lands after the analyst has actually done the
+      // stage's assessment work instead of interrupting mid-investigation.
+      const stageEvidenceId = Object.entries(state.boardAssignments)
+        .find(([evidenceId, stageId]) => stageId === action.stageId && OWASP_EVIDENCE_MAPPING[evidenceId] && !state.owaspPopupShown[evidenceId])
+        ?.[0] || null;
+      const owaspPopupShown = stageEvidenceId
+        ? { ...state.owaspPopupShown, [stageEvidenceId]: true }
+        : state.owaspPopupShown;
+
+      // The flag popup fires every time the analyst saves stage 7
+      // ("actions-on-objective") specifically, as long as all 7 stages are
+      // complete at that point — re-triggerable on purpose, so a student who
+      // goes back and re-saves stage 7 (e.g. because they missed copying the
+      // flag) sees it again. It must NOT fire from re-saving an earlier stage.
+      const allStagesComplete = KILL_CHAIN_STAGES.every((s) => notebook[s.id]?.savedAt);
+      const reopenFinalFlag = action.stageId === 'actions-on-objective' && allStagesComplete;
+
+      return {
+        ...state,
+        notebook,
+        report,
+        owaspPopupShown,
+        owaspPopupEvidenceId: stageEvidenceId || state.owaspPopupEvidenceId,
+        finalFlagOpen: state.finalFlagOpen || reopenFinalFlag,
+      };
     }
 
     case 'ADD_TO_REPORT': {
@@ -257,7 +289,6 @@ function reducer(state, action) {
       // tab and click "mark as evidence" for the same fact.
       let markedEvidence = state.markedEvidence;
       let boardAssignments = state.boardAssignments;
-      let newlyMarkedEvidenceId = null;
       if (action.kind === 'evidence') {
         const matchingCards = EVIDENCE_CATALOG.filter(
           (card) => card.sourceEventIds.includes(action.refId) && !state.markedEvidence[card.id],
@@ -269,7 +300,6 @@ function reducer(state, action) {
             markedEvidence[card.id] = true;
             if (card.stage) boardAssignments[card.id] = card.stage;
           });
-          newlyMarkedEvidenceId = matchingCards[0].id;
         }
       }
 
@@ -278,7 +308,6 @@ function reducer(state, action) {
         report: { ...state.report, entries },
         markedEvidence,
         boardAssignments,
-        owaspPopupEvidenceId: newlyMarkedEvidenceId || state.owaspPopupEvidenceId,
       };
     }
     case 'REMOVE_FROM_REPORT':
@@ -293,6 +322,9 @@ function reducer(state, action) {
           : [...state.containmentSelected, action.optionId],
       };
     }
+
+    case 'CLEAR_CONTAINMENT_SELECTION':
+      return { ...state, containmentSelected: [] };
 
     case 'SET_ATTRIBUTION_CONFIDENCE':
       return { ...state, attributionConfidence: action.value };
